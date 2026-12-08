@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Flow Monitor 見本</title>
+<meta name="claude:search" content="世界の地域ごとの取引規模を地図上の円の大きさと色で示す投資判断用モニターの見本です。過去24時間の資金の移り変わりを地域×時刻のヒートマップと再生できる地図で示し、資産クラス別の流出入は1時間から1か月まで切り替えて累積の推移を確認できます。金融ニュースは実データを日本語に自動翻訳して表示し、クリックで元記事へ移動できます。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500&display=swap">
+<style>
+/* VOICE work: a financial newspaper's markets desk, dense and calm
+   IDEA a trading-floor wall map: each region a disc sized by money traded
+   PICTURE world map with proportional circles (size = volume, blue = net inflow, red = net outflow)
+   COLOUR white / ink #14110f, ultramarine for inflow, red for outflow; night #0d0e18
+   TYPE Spectral 500 title + Inter
+   LAYOUT PC: full-screen app, map fills left, tabbed side panel right; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#62656f,#9b9db0);--line:light-dark(#e3e4ea,#262838);--panel:light-dark(#f5f6fa,#151726);--land:light-dark(#e9ebf2,#1b1e31);--coast:light-dark(#cfd3de,#2c3050);--blue:light-dark(#1d2bd8,#7d89ff);--red:light-dark(#d9352b,#ff7a6e);--amber:light-dark(#a86a00,#f0b84a);--green:light-dark(#127a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{padding:14px 16px 32px;display:grid;gap:14px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{font:500 clamp(26px,4.4vw,34px)/1.05 Spectral,Georgia,serif;letter-spacing:-.02em;margin:0}
+.sub{color:var(--mute);font-size:12.5px;margin:3px 0 0}
+.right{display:flex;align-items:center;gap:10px}
+.clock{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--blue);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.tabs,.chips,.ptabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);cursor:pointer;flex:none}
+.chips button{min-height:34px;font-size:13px;padding:0 12px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ptabs{border-bottom:1px solid var(--line);gap:0;margin-bottom:10px}
+.ptabs button{border:0;border-radius:0;border-bottom:2px solid transparent;background:none;padding:0 14px}
+.ptabs button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--ink)}
+.ptabs button[aria-pressed=false]{color:var(--mute)}
+#fs{min-height:34px;font-size:13px;padding:0 12px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.stage{display:flex;flex-direction:column;gap:12px}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+#map{width:100%;height:clamp(300px,88vw,540px)}
+.legend{position:absolute;z-index:2;left:10px;bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12px;color:var(--mute);pointer-events:none}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px;opacity:.7}
+.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.views{position:absolute;right:8px;top:8px;display:flex;gap:4px;z-index:2}
+.views button{min-height:32px;padding:0 10px;font-size:12px;opacity:.92}
+.mock{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:9px;background:var(--amber);color:var(--bg);font-weight:600;vertical-align:middle;margin-left:6px}
+.under{display:grid;gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{border-top:2px solid var(--ink);padding-top:6px}
+.kpi b{display:block;font:600 clamp(18px,2.2vw,24px)/1.15 Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi span{font-size:12px;color:var(--mute)}
+.detail{background:var(--panel);border-radius:10px;padding:10px 14px;font-size:14px}
+.detail h3{margin:0 0 4px;font-size:15px}
+.detail p{margin:2px 0;color:var(--mute)}
+h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:7.4em minmax(0,1fr) 5em 4.6em;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:relative;height:10px}
+.bar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--coast)}
+.bar s{position:absolute;top:0;bottom:0;border-radius:2px}
+.z{font-size:12px;text-align:right;white-space:nowrap;font-weight:600}
+.z.n{color:var(--mute);font-weight:400}.z.w{color:var(--amber)}.z.h{color:var(--red)}
+.rowh{font-size:12px;color:var(--mute);border-bottom:1px solid var(--ink)}
+.newshead{margin-bottom:6px}
+.news{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.news li{border-bottom:1px solid var(--line)}
+.news a{display:block;padding:9px 4px;color:inherit;text-decoration:none;border-radius:6px}
+.news a:hover{background:var(--panel)}
+.news li.new a{animation:flash 2.4s}
+@keyframes flash{from{background:color-mix(in srgb,var(--blue) 16%,transparent)}}
+.news .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.news .h{font-weight:600;font-size:14.5px;line-height:1.45;margin:3px 0 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.news .h::after{content:" ↗";color:var(--mute);font-weight:400}
+.kind{font-size:11px;padding:0 7px;border-radius:9px;font-weight:600;color:var(--bg);white-space:nowrap}
+.k-media{background:var(--blue)}.k-person{background:var(--green)}.k-comm{background:var(--amber)}
+.tr{font-size:11px;border:1px solid var(--line);border-radius:9px;padding:0 6px;white-space:nowrap}
+.empty{padding:14px 4px;color:var(--mute);font-size:14px}
+.src{width:100%;border-collapse:collapse;font-size:13px}
+.src td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.src td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:8px}
+.ok{color:var(--blue)}.ng{color:var(--red)}.wait{color:var(--mute)}
+.howto{font-size:13.5px;color:var(--mute);margin-top:16px}
+.howto p{margin:0 0 8px}
+.note{font-size:12px;color:var(--mute);margin:6px 0 0}
+#probe span{position:absolute;visibility:hidden}
+.timeline{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.timeline[hidden],.kpis[hidden]{display:none}
+.tlbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tlbar input{flex:1;min-width:160px;accent-color:var(--ink);height:28px}
+#hlabel{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;white-space:nowrap}
+#play{min-height:36px;font-size:13px;min-width:64px}
+.fig{position:relative;height:clamp(190px,24vh,250px);margin-top:4px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}
+.fig svg rect.c{cursor:pointer}
+.timeline .note{margin:2px 0 0}
+.spark{display:block;width:100%;height:24px}
+.achips{margin-bottom:6px}
+.asum{font-size:12.5px;color:var(--mute);margin:0 0 6px}
+.under.solo{grid-template-columns:1fr}
+@media(min-width:900px){
+ html,body{height:100%}
+ body{overflow:hidden}
+ .app{height:100vh;padding:10px 16px 12px;grid-template-columns:minmax(0,1fr) clamp(360px,30vw,520px);grid-template-rows:auto minmax(0,1fr);gap:10px 18px}
+ .top{grid-column:1/-1}
+ .stage{min-height:0}
+ .mapbox{flex:1;min-height:0}
+ #map{height:100%}
+ .under{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:stretch}
+ .side{display:flex;flex-direction:column;min-height:0}
+ .side section{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
+}
+.side section[hidden]{display:none}
+@media(max-width:600px){.row{grid-template-columns:6.8em minmax(0,1fr) 4.4em 4.4em;font-size:13px;gap:6px}.kpi b{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.dot,.news li.new a{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+ <div>
+  <h1>世界の資金フロー</h1>
+  <p class="sub">投資判断用モニターの見本 ・ ニュースは実データ（英語などは日本語に自動翻訳）、地図と資産表は模擬データ</p>
+ </div>
+ <div class="tabs" role="group" aria-label="期間">
+  <button id="m-live" data-m="live" aria-pressed="true">リアルタイム</button>
+  <button id="m-24h" data-m="24h" aria-pressed="false">24時間推移</button>
+  <button id="m-1h" data-m="1h" aria-pressed="false">1時間</button>
+  <button id="m-1d" data-m="1d" aria-pressed="false">1日</button>
+  <button id="m-1w" data-m="1w" aria-pressed="false">1週間</button>
+  <button id="m-1m" data-m="1m" aria-pressed="false">1か月</button>
+ </div>
+ <div class="right"><div class="clock"><span class="dot"></span><span id="clock">--:--:--</span> 更新中</div><button id="fs" type="button">全画面</button></div>
+</header>
+
+<main class="stage">
+ <div class="mapbox">
+  <div id="map" aria-label="国・地域から国・地域への資金の流れを粒で示す世界地図"></div>
+  <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+  <div class="views">
+   <button id="v-world" data-v="world">世界</button>
+   <button id="v-asia" data-v="asia">アジア</button>
+   <button id="v-west" data-v="west">欧米</button>
+  </div>
+  <div class="legend"><span>粒＝送り元→送り先の資金（大きさ＝金額、数＝量）</span><span><i style="background:var(--blue)"></i>流入が多い地域</span><span><i style="background:var(--red)"></i>流出が多い地域</span><span>模擬データ</span></div>
+ </div>
+ <div class="timeline" id="timeline" hidden>
+  <div class="tlbar"><button id="play" type="button">再生</button><input id="hour" type="range" min="0" max="23" value="23" aria-label="表示する時刻"><span id="hlabel"></span></div>
+  <div class="fig"><svg id="heat" role="img" aria-label="地域別・時間別の資金の差し引き"></svg></div>
+  <p class="note">地域×時刻の差し引き。青＝流入が多い、赤＝流出が多い（濃いほど大きい）。マスをクリックでその時刻と地域を表示。模擬データ。</p>
+ </div>
+ <div class="under">
+  <div class="kpis" id="kpis"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+ </div>
+</main>
+
+<aside class="side">
+ <div class="ptabs" role="group" aria-label="表示する欄">
+  <button id="p-btn-news" data-p="news" aria-pressed="true">ニュース</button>
+  <button id="p-btn-asset" data-p="asset" aria-pressed="false">資産クラス</button>
+  <button id="p-btn-src" data-p="src" aria-pressed="false">データ源</button>
+ </div>
+ <section id="p-news">
+  <div class="newshead chips" role="group" aria-label="発信元の種類">
+   <button id="f-all" data-f="all" aria-pressed="true">すべて</button>
+   <button id="f-media" data-f="media" aria-pressed="false">報道機関</button>
+   <button id="f-person" data-f="person" aria-pressed="false">個人</button>
+   <button id="f-comm" data-f="comm" aria-pressed="false">コミュニティ</button>
+  </div>
+  <p class="note" id="ncount" style="margin:0 0 6px">取得中…</p>
+  <ul class="news" id="news"><li class="empty">ニュースを取得しています…</li></ul>
+ </section>
+ <section id="p-asset" hidden>
+  <h2 id="tbl-title">資産クラス別の資金流出入</h2>
+  <div class="chips achips" role="group" aria-label="資産クラスの期間"><button id="a-1h" data-a="1h" aria-pressed="false">1時間</button><button id="a-1d" data-a="1d" aria-pressed="true">1日</button><button id="a-1w" data-a="1w" aria-pressed="false">1週間</button><button id="a-1m" data-a="1m" aria-pressed="false">1か月</button></div>
+  <p class="asum" id="asum"></p>
+  <div class="rows" id="rows"></div>
+  <p class="note">模擬データ。異常度＝過去90日の同じ期間と比べた偏り（zスコア）。±2以上で「異常」。</p>
+ </section>
+ <section id="p-src" hidden>
+  <table class="src"><tbody id="src"></tbody></table>
+  <div class="howto">
+   <p>ニュースは実データです。報道機関（CNBC・BBC・MarketWatch・Yahoo Finance・Investing.com・Nikkei Asia・CoinDesk・NHK・東洋経済・FRB・ECB の RSS と、GDELT が集める世界のニュースサイト）、個人の投稿（Mastodon の金融・投資関連タグ。新聞社などの自動配信アカウントは報道機関として表示）、コミュニティ（Hacker News）から自動で取得し、新しい順に並べます。クリックで元の記事や投稿が新しいタブで開きます。</p>
+   <p>日本語以外の見出しは Google 翻訳で自動的に日本語にしています（「自動翻訳」の印付き）。誤訳があり得るため、PCでは見出しにマウスを乗せると原文が出ます。</p>
+   <p>取得間隔：個人の投稿 20秒、コミュニティ 30秒、GDELT 60秒、RSS 3分（RSS は中継サービス rss2json 経由のため、反映に最大1時間程度の遅れが出ることがあります）。</p>
+   <p>「24時間推移」では、地域ごとの1時間ごとの資金の差し引きをヒートマップで示し、再生ボタンやスライダーで時刻を動かすと地図の円も変わります。資産クラス欄は上部の期間とは別に、1時間〜1か月を切り替えられ、折れ線は期間中の累積の流出入です（いずれも模擬データ）。</p>
+   <p>地図の粒は送り元から送り先へ移動する資金で、粒の大きさが金額、粒の数が量を表します。リアルタイムでは約定1件が粒1つです。地域の円は取引規模（流入＋流出）、色は差し引きの向きです。この見本の地図・資産表は模擬データです。</p>
+   <p>個人の投稿は検証されていない情報を含みます。投資判断の前に必ず一次情報を確認してください。</p>
+  </div>
+ </section>
+</aside>
+</div>
+<div id="probe"><span id="p-ink" style="color:var(--ink)"></span><span id="p-mute" style="color:var(--mute)"></span><span id="p-land" style="color:var(--land)"></span><span id="p-coast" style="color:var(--coast)"></span><span id="p-blue" style="color:var(--blue)"></span><span id="p-red" style="color:var(--red)"></span><span id="p-bg" style="color:var(--bg)"></span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js"></script>
+<script>
+{
+const R={us:['米国',[-74,40.7]],jp:['日本',[139.7,35.7]],eu:['ユーロ圏',[8.7,50.1]],uk:['英国',[-0.1,51.5]],cn:['中国・香港',[114.2,22.3]],kr:['韓国',[127,37.5]],sg:['シンガポール',[103.8,1.35]],in:['インド',[72.9,19]],br:['ブラジル',[-46.6,-23.5]],au:['豪州',[151.2,-33.9]],me:['中東',[55.3,25.2]],za:['南アフリカ',[28,-26]]};
+const W8={us:30,jp:12,eu:12,kr:10,uk:6,cn:6,sg:6,in:4,br:4,au:3,me:4,za:1};
+const CUR={us:'USD',jp:'JPY',eu:'EUR',uk:'GBP',cn:'HKD',kr:'KRW',sg:'SGD',in:'INR',br:'BRL',au:'AUD',me:'AED',za:'ZAR'};
+const EX=['取引所A','取引所B','取引所C','取引所D','取引所E'];
+const COIN=['BTC','BTC','BTC','ETH','ETH','SOL'];
+const MODES={live:'リアルタイム',['24h']:'過去24時間',['1h']:'直近1時間',['1d']:'直近1日',['1w']:'直近1週間',['1m']:'直近1か月'};
+const IDX={['1h']:0,['1d']:1,['1w']:2,['1m']:3};
+const EST=[
+ ['cn','us','新興国株 → 米国株',[0.4,6.1,31,96],[0.8,1.4,2.3,1.9]],
+ ['jp','us','円 → ドル資産（円キャリー）',[0.6,8.4,38,140],[1.1,2.1,2.6,1.6]],
+ ['eu','us','欧州株 → 米国債',[0.3,4.2,18,52],[0.4,0.9,1.2,0.7]],
+ ['us','jp','海外勢の日本株買い',[0.2,2.9,15,61],[0.2,0.6,1.5,2.2]],
+ ['br','us','新興国通貨 → ドル',[0.1,1.6,7.4,19],[0.6,1.8,2.1,1.1]],
+ ['me','uk','オイルマネー → 英国資産',[0.1,1.2,5.8,24],[0.1,0.3,0.6,0.9]],
+ ['us','in','米国 → インド株',[0.1,1.1,6.3,27],[0.3,0.5,0.4,1.3]],
+ ['kr','us','韓国個人 → 米国株',[0.1,0.9,4.1,17],[0.5,1.1,1.6,1.8]],
+ ['au','sg','豪州 → アジア債券',[0.05,0.5,2.2,8],[0.1,0.2,0.3,0.2]]
+];
+const AC=[
+ ['米国株',[0.9,11.2,42,118],[0.6,1.2,1.9,1.4]],
+ ['日本株',[0.2,2.6,13,55],[0.3,0.5,1.4,2.1]],
+ ['欧州株',[-0.3,-3.9,-16,-44],[-0.4,-0.8,-1.3,-0.9]],
+ ['新興国株',[-0.4,-5.8,-27,-81],[-0.7,-1.5,-2.4,-1.8]],
+ ['米長期債',[0.3,3.8,16,49],[0.2,0.7,1.1,0.8]],
+ ['ハイイールド債',[-0.1,-1.4,-6.2,-15],[-0.5,-1.3,-2.2,-1.2]],
+ ['金',[0.2,1.9,7.6,26],[0.9,1.6,1.8,2.4]],
+ ['原油',[-0.1,-0.8,-3.1,-6],[-0.2,-0.4,-0.6,-0.3]],
+ ['暗号資産',[0.12,1.3,5.4,12],[1.4,1.9,1.2,0.6]]
+];
+// asset-class series per period (sums equal the period totals)
+const ser=(total,n,vol)=>{const e=[];for(let i=0;i<n;i++)e.push(rnd()-.5);const m=e.reduce((a,b)=>a+b,0)/n,sc=Math.abs(total)/n*vol+.02;return e.map(x=>total/n+(x-m)*sc*2)};
+const APN={['1h']:[0,12,'5分ごと'],['1d']:[1,24,'1時間ごと'],['1w']:[2,7,'1日ごと'],['1m']:[3,30,'1日ごと']};
+const APL={['1h']:'直近1時間',['1d']:'直近1日',['1w']:'直近1週間',['1m']:'直近1か月'};
+let aPeriod='1d',ACS=null;
+// hourly regional flows for the last 24h (index 0 = 23 hours ago, 23 = current hour)
+const SESS={jp:[0,6],kr:[0,6],cn:[1,8],sg:[1,9],au:[22,6],in:[3,10],me:[5,13],eu:[7,15],uk:[7,16],za:[7,15],us:[13,21],br:[12,20]};
+const PH={jp:0,kr:.3,cn:.6,sg:.9,au:-.4,in:1.4,me:2,eu:2.6,uk:2.9,za:2.4,us:4.1,br:4.4};
+let HR=null,selH=23,playT=null;
+const hourDate=i=>{const d=new Date();d.setMinutes(0,0,0);d.setHours(d.getHours()-(23-i));return d};
+const hl=i=>String(hourDate(i).getHours()).padStart(2,'0')+':00';
+let mode='live',live=[],selected=null,view='world',seed=7,filter='all';
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function makeData(){
+ ACS=AC.map(r=>{const o={};for(const p in APN)o[p]=ser(r[1][APN[p][0]],APN[p][1],2.2);return o});
+ const nowH=new Date().getUTCHours();HR={};
+ for(const k in R){HR[k]=[];for(let i=0;i<24;i++){const hu=(nowH-23+i+48)%24,[a,b]=SESS[k],on=a<b?(hu>=a&&hu<b):(hu>=a||hu<b),base=W8[k]*35e6*(on?1:.25),dr=.45*Math.sin(2*Math.PI*i/24+PH[k]);HR[k].push({inn:base*(1+dr)*(.8+.4*rnd()),out:base*(1-dr)*(.8+.4*rnd())})}}
+ HR.jp[17].out*=2.6;HR.us[17].inn*=1.6;
+}
+const pick=w=>{let t=Object.values(w).reduce((a,b)=>a+b,0),r=rnd()*t;for(const k in w){r-=w[k];if(r<=0)return k}return 'us'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e9?s+'$'+(a/1e9).toFixed(a>=1e10?0:1)+'B':a>=1e6?s+'$'+(a/1e6).toFixed(1)+'M':s+'$'+Math.round(a/1e3)+'K'};
+const hm=d=>d.toTimeString().slice(0,8);
+const zc=z=>Math.abs(z)>=2?'h':Math.abs(z)>=1.5?'w':'n';
+const zl=z=>(z>0?'+':'')+z.toFixed(1)+(Math.abs(z)>=2?' 異常':Math.abs(z)>=1.5?' やや':'');
+let C={};
+const readColors=()=>{for(const k of ['ink','mute','land','coast','blue','red','bg'])C[k]=getComputedStyle(document.getElementById('p-'+k)).color};
+const chart=echarts.init(document.getElementById('map'));
+const VIEWS={world:{center:[15,22],zoom:1.15},asia:{center:[118,22],zoom:2.6},west:{center:[-35,40],zoom:2.2}};
+function newTrade(){
+ let a=pick(W8),b=pick(W8);if(a===b)b=a==='us'?'jp':'us';
+ return {from:a,to:b,usd:Math.exp(11+rnd()*4.2),coin:COIN[Math.floor(rnd()*COIN.length)],ex:EX[Math.floor(rnd()*EX.length)],at:new Date()};
+}
+// per-region totals: inn/out in USD, n = trades (live) or estimated flows
+function stats(){
+ const g={};for(const k in R)g[k]={gross:0,inn:0,out:0,n:0,links:[]};
+ if(mode==='live'){for(const t of live){g[t.from].out+=t.usd;g[t.to].inn+=t.usd;g[t.from].n++;g[t.to].n++}}
+ else if(mode==='24h'){for(const k in R){const x=HR[k][selH];g[k].inn=x.inn;g[k].out=x.out;g[k].n=1}}
+ else{const i=IDX[mode];for(const e of EST){const v=e[3][i]*1e9;g[e[0]].out+=v;g[e[1]].inn+=v;g[e[0]].n++;g[e[1]].n++;g[e[0]].links.push(e);g[e[1]].links.push(e)}}
+ for(const k in g)g[k].gross=g[k].inn+g[k].out;
+ return g;
+}
+function nodes(){
+ const g=stats(),el=document.getElementById('map'),W=el.clientWidth,H=el.clientHeight,narrow=W<520;
+ const maxS=Math.max(12,Math.min(W*(view==='world'?.028:.045),34)),mx=Math.max(1,...Object.values(g).map(x=>x.gross));
+ const order=Object.keys(R).sort((a,b)=>g[b].gross-g[a].gross),size=k=>g[k].gross?8+Math.sqrt(g[k].gross/mx)*maxS:6,px={},outside={};
+ try{for(const k of order)px[k]=chart.convertToPixel('geo',R[k][1])}catch(e){}
+ order.forEach((k,i)=>{if(!px[k])return;for(let j=0;j<i;j++){const o=order[j];if(!px[o])continue;const d=Math.hypot(px[k][0]-px[o][0],px[k][1]-px[o][1]);if(d<(size(k)+size(o))/2*.9){outside[k]=px[k][0]<px[o][0]?'left':'right';if(!outside[o])outside[o]=outside[k]==='left'?'right':'left'}}});
+ return order.map(k=>{const x=g[k],net=x.inn-x.out,sz=size(k),big=false;
+  return {name:R[k][0],value:[...R[k][1],x.gross],symbolSize:sz,
+   itemStyle:{color:net<0?C.red:C.blue,opacity:x.gross?.85:.3,borderColor:C.bg,borderWidth:1.5},
+   label:{show:big||((!narrow||outside[k])&&x.gross>0),position:big?'inside':(outside[k]||'right'),distance:6,formatter:()=>big?`{n|${R[k][0]}}\n{v|${usd(x.gross)}}`:`{s|${R[k][0]} ${usd(x.gross)}}`},
+   info:{kind:'node',k}}});
+}
+function draw(full){
+ const el=document.getElementById('map'),wide=el.clientWidth/el.clientHeight>1.5,v=view==='world'&&wide?{center:[15,24],zoom:1.3}:VIEWS[view];
+ const rich={n:{color:'#fff',fontSize:12,fontWeight:600,lineHeight:16,align:'center'},v:{color:'#fff',fontSize:14,fontWeight:700,lineHeight:18,align:'center'},s:{color:C.ink,fontSize:11,textBorderColor:C.bg,textBorderWidth:3}};
+ const data=nodes();
+ if(full)chart.setOption({backgroundColor:'transparent',geo:{map:'world',roam:false,silent:true,center:v.center,zoom:v.zoom,itemStyle:{areaColor:C.land,borderColor:C.coast,borderWidth:.6},emphasis:{itemStyle:{areaColor:C.land},label:{show:false}}},
+  series:[{id:'n',type:'scatter',coordinateSystem:'geo',zlevel:2,animation:false,label:{rich},data}]},true);
+ else chart.setOption({series:[{id:'n',data}]});
+ PAIRS=pairs();if(full)pxCache();
+}
+/* ---------- particles: money travelling from origin to destination (no lines) ---------- */
+const fx=document.getElementById('fx'),fctx=fx.getContext('2d'),RM=matchMedia('(prefers-reduced-motion: reduce)');
+let parts=[],rings=[],PXC={},PAIRS=[],lastT=0,spawnAcc=0;
+function pxCache(){try{for(const k in R)PXC[k]=chart.convertToPixel('geo',R[k][1])}catch(e){}}
+function fxSize(){const d=window.devicePixelRatio||1,w=fx.clientWidth,h=fx.clientHeight;fx.width=Math.round(w*d);fx.height=Math.round(h*d);fctx.setTransform(d,0,0,d,0,0);pxCache()}
+function pairs(){
+ if(mode==='live')return [];
+ if(mode==='24h'){const ks=Object.keys(R),ti=ks.reduce((a,k)=>a+HR[k][selH].inn,0)||1,out=[];
+  for(const a of ks)for(const b of ks)if(a!==b)out.push([a,b,HR[a][selH].out*HR[b][selH].inn/ti]);
+  return out.sort((x,y)=>y[2]-x[2]).slice(0,18)}
+ const i=IDX[mode];return EST.map(e=>[e[0],e[1],e[3][i]]);
+}
+function spawn(a,b,r){
+ if(parts.length>700||!PXC[a]||!PXC[b])return;
+ const A=PXC[a],B=PXC[b],d=Math.hypot(B[0]-A[0],B[1]-A[1]);
+ parts.push({a,b,r,t:0,dur:(1600+d*5)*(.8+rnd()*.4),bend:.16+rnd()*.16,jit:(rnd()-.5)*8});
+}
+const liveR=u=>Math.min(15,2+Math.sqrt(u/4e6)*12);
+function frame(ts){
+ const dt=Math.min(64,ts-(lastT||ts));lastT=ts;
+ const W=fx.clientWidth,H=fx.clientHeight;fctx.clearRect(0,0,W,H);
+ if(mode!=='live'&&PAIRS.length&&!RM.matches){
+  spawnAcc+=dt;const tot=PAIRS.reduce((a,x)=>a+x[2],0),mx=Math.max(...PAIRS.map(x=>x[2]));
+  while(spawnAcc>70){spawnAcc-=70;let r=rnd()*tot,pp=PAIRS[0];for(const x of PAIRS){r-=x[2];if(r<=0){pp=x;break}}spawn(pp[0],pp[1],2+Math.sqrt(pp[2]/mx)*7*(.7+rnd()*.6))}
+ }
+ for(const q of parts){
+  q.t+=dt/q.dur;const A=PXC[q.a],B=PXC[q.b];if(!A||!B){q.t=1;continue}
+  const dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy)||1;let nx=-dy/d,ny=dx/d;if(ny>0){nx=-nx;ny=-ny}
+  const cx=(A[0]+B[0])/2+nx*d*q.bend+q.jit,cy=(A[1]+B[1])/2+ny*d*q.bend;
+  const t=q.t<.5?2*q.t*q.t:1-(-2*q.t+2)**2/2,u=1-t,x=u*u*A[0]+2*u*t*cx+t*t*B[0],y=u*u*A[1]+2*u*t*cy+t*t*B[1];
+  const fade=Math.min(1,q.t*8,(1-q.t)*10);
+  fctx.globalAlpha=.16*fade;fctx.fillStyle=C.blue;fctx.beginPath();fctx.arc(x,y,q.r*2.1,0,6.283);fctx.fill();
+  fctx.globalAlpha=.88*fade;fctx.beginPath();fctx.arc(x,y,q.r,0,6.283);fctx.fill();
+  if(q.t>=1)rings.push({k:q.b,r:q.r,age:0});
+ }
+ parts=parts.filter(q=>q.t<1);
+ for(const g of rings){g.age+=dt;const P=PXC[g.k];if(!P)continue;fctx.globalAlpha=Math.max(0,.5*(1-g.age/700));fctx.strokeStyle=C.blue;fctx.lineWidth=1.2;fctx.beginPath();fctx.arc(P[0],P[1],g.r+g.age*.03,0,6.283);fctx.stroke()}
+ rings=rings.filter(g=>g.age<700);fctx.globalAlpha=1;
+ requestAnimationFrame(frame);
+}
+function detail(){
+ const d=document.getElementById('detail'),g=stats(),i=IDX[mode];
+ const k=(selected&&selected.k)||Object.keys(g).sort((a,b)=>g[b].gross-g[a].gross)[0];
+ const x=g[k],net=x.inn-x.out;
+ let h=`<h3>${esc(R[k][0])}（${CUR[k]}）　取引規模 ${usd(x.gross)}<span class="mock">模擬</span></h3>`;
+ h+=`<p>流入 <b class="ok">${usd(x.inn)}</b> ・ 流出 <b class="ng">${usd(x.out)}</b> ・ 差し引き <b class="${net<0?'ng':'ok'}">${net<0?'流出':'流入'} ${usd(Math.abs(net))}</b></p>`;
+ if(mode==='24h'){const q=HR[k],ti=q.reduce((a,x)=>a+x.inn,0),to=q.reduce((a,x)=>a+x.out,0),nets=q.map(x=>x.inn-x.out),pi=nets.indexOf(Math.max(...nets)),po=nets.indexOf(Math.min(...nets));h+=`<p>${hl(selH)}台の値 ・ 24時間合計：流入 ${usd(ti)}／流出 ${usd(to)}（差し引き ${ti-to<0?'流出':'流入'} ${usd(Math.abs(ti-to))}）</p><p>流入が最も多かった時刻 ${hl(pi)}台 ・ 流出が最も多かった時刻 ${hl(po)}台${selected?'':' ・ 規模最大の地域を表示中'}</p>`}
+ else if(mode==='live')h+=`<p>直近20秒の約定 ${x.n}件（暗号資産の ${CUR[k]} 建て売買）${selected?'':' ・ 規模最大の地域を表示中。円をタップで切替'}</p>`;
+ else h+='<p>'+esc(MODES[mode])+'の推定：'+(x.links.length?x.links.map(e=>`${esc(e[2])} ${usd(e[3][i]*1e9)}（異常度 <b class="z ${zc(e[4][i])}">${zl(e[4][i])}</b>）`).join('、'):'該当なし')+'</p>';
+ d.innerHTML=h;
+}
+function kpis(){
+ const g=stats(),ks=Object.keys(g),tot=ks.reduce((a,k)=>a+g[k].inn,0),nt=k=>g[k].inn-g[k].out;
+ const ti=ks.slice().sort((a,b)=>nt(b)-nt(a))[0],to=ks.slice().sort((a,b)=>nt(a)-nt(b))[0];
+ const list=[[usd(tot),mode==='live'?'直近20秒の約定総額':MODES[mode]+'の推定移動総額'],[R[ti][0],'最大の流入・'+usd(nt(ti))],[R[to][0],'最大の流出・'+usd(-nt(to))]];
+ document.getElementById('kpis').innerHTML=list.map(k=>`<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
+}
+function rows(){
+ const [i,,unit]=APN[aPeriod];
+ document.getElementById('tbl-title').textContent='資産クラス別の資金流出入（'+APL[aPeriod]+'・推定）';
+ document.getElementById('asum').textContent='折れ線＝期間中の累積の流出入（'+unit+'の集計）。右端が期間の合計。';
+ document.getElementById('rows').innerHTML='<div class="row rowh"><span>資産</span><span>累積の推移</span><span class="v">合計</span><span class="z n">異常度</span></div>'+AC.map((r,a)=>{const tot=r[1][i],z=r[2][i];return `<div class="row"><span>${esc(r[0])}</span>${spark(ACS[a][aPeriod],tot)}<span class="v ${tot<0?'ng':'ok'}">${usd(tot*1e9)}</span><span class="z ${zc(z)}">${zl(z)}</span></div>`}).join('');
+}
+function spark(q,tot){
+ let c=0;const cum=q.map(v=>c+=v),lo=Math.min(0,...cum),hi=Math.max(0,...cum),rg=hi-lo||1,n=cum.length;
+ const y=v=>(2+(hi-v)/rg*20).toFixed(1),x=i=>(i/(n-1)*100).toFixed(2),pts=cum.map((v,i)=>x(i)+','+y(v)).join(' '),col=tot<0?'var(--red)':'var(--blue)';
+ return `<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="100" y1="${y(0)}" y2="${y(0)}" stroke="var(--coast)" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/><polygon points="0,${y(0)} ${pts} 100,${y(0)}" fill="${col}" opacity=".15"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const RORD=Object.keys(R).sort((a,b)=>W8[b]-W8[a]);
+function heat(){
+ const svg=document.getElementById('heat');if(mode!=='24h')return;
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const L=W<520?66:84,T=4,B=18,cw=(W-L-4)/24,rh=(H-T-B)/RORD.length;
+ let mx=1;for(const k of RORD)for(const x of HR[k])mx=Math.max(mx,Math.abs(x.inn-x.out));
+ let h='';
+ RORD.forEach((k,r)=>{const y=T+r*rh;h+=`<text x="${L-6}" y="${(y+rh/2+4).toFixed(1)}" text-anchor="end">${esc(R[k][0])}</text>`;
+  HR[k].forEach((x,i)=>{const net=x.inn-x.out,a=Math.min(1,Math.abs(net)/mx);h+=`<rect class="c" data-k="${k}" data-i="${i}" x="${(L+i*cw).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,cw-1.5).toFixed(1)}" height="${Math.max(1,rh-1.5).toFixed(1)}" rx="2" fill="${net<0?C.red:C.blue}" fill-opacity="${(.06+a*.88).toFixed(2)}"><title>${esc(R[k][0])} ${hl(i)}台 ${net<0?'流出':'流入'} ${usd(Math.abs(net))}</title></rect>`})});
+ const step=W<520?6:3;for(let i=0;i<24;i+=step)h+=`<text x="${(L+i*cw+cw/2).toFixed(1)}" y="${H-4}" text-anchor="middle">${hl(i)}</text>`;
+ h+=`<rect x="${(L+selH*cw-1.5).toFixed(1)}" y="${T-2}" width="${(cw+1.5).toFixed(1)}" height="${(RORD.length*rh+2).toFixed(1)}" fill="none" stroke="${C.ink}" stroke-width="1.6" rx="3" pointer-events="none"/>`;
+ if(selected&&selected.k){const r=RORD.indexOf(selected.k);h+=`<rect x="${L-2}" y="${(T+r*rh-1).toFixed(1)}" width="${(24*cw+2).toFixed(1)}" height="${(rh+.5).toFixed(1)}" fill="none" stroke="${C.ink}" stroke-opacity=".55" stroke-dasharray="3 2" rx="3" pointer-events="none"/>`}
+ svg.innerHTML=h;
+}
+function setHour(i){
+ selH=Math.max(0,Math.min(23,i));document.getElementById('hour').value=selH;
+ const ago=23-selH;document.getElementById('hlabel').textContent=hl(selH)+'〜'+hl(selH).slice(0,2)+':59（'+(ago?ago+'時間前':'現在の時間帯')+'）';
+ draw(false);detail();heat();
+}
+
+
+/* ---------- live news (real data) ---------- */
+const KIND={media:['報道機関','k-media'],person:['個人','k-person'],comm:['コミュニティ','k-comm']};
+const GDELT_Q='(stocks OR "stock market" OR bonds OR inflation OR "central bank" OR "interest rate" OR forex OR currency OR earnings OR bitcoin OR oil OR gold OR 株価 OR 為替 OR 日銀)';
+const MASTO=[['mastodon.social',['finance','stocks','investing','economy','markets','crypto']],['mstdn.jp',['株','投資','為替','経済']]];
+const HNQ=['stock market','economy','inflation','fed','bitcoin','earnings','recession'];
+const FEEDS=[['CNBC','https://www.cnbc.com/id/100003114/device/rss/rss.html'],['CNBC Markets','https://www.cnbc.com/id/15839069/device/rss/rss.html'],['BBC Business','https://feeds.bbci.co.uk/news/business/rss.xml'],['MarketWatch','https://feeds.content.dowjones.io/public/rss/mw_topstories'],['Yahoo Finance','https://finance.yahoo.com/news/rssindex'],['Investing.com','https://www.investing.com/rss/news.rss'],['Nikkei Asia','https://asia.nikkei.com/rss/feed/nar'],['CoinDesk','https://www.coindesk.com/arc/outboundfeeds/rss/'],['NHK 経済','https://www3.nhk.or.jp/rss/news/cat5.xml'],['東洋経済','https://toyokeizai.net/list/feed/rss'],['FRB','https://www.federalreserve.gov/feeds/press_all.xml'],['ECB','https://www.ecb.europa.eu/rss/press.html']];
+const news=new Map(),titles=new Set();let firstLoad=true;const freshIds=new Set();
+const S={rss:{name:'報道機関（主要経済メディア・中央銀行 '+FEEDS.length+'社のRSS）',every:180000},gdelt:{name:'報道機関（GDELT・世界のニュースサイト）',every:60000},masto:{name:'個人の投稿（Mastodon）',every:20000},hn:{name:'コミュニティ（Hacker News）',every:30000}};
+for(const k in S)Object.assign(S[k],{state:'wait',last:null,err:''});
+const safeUrl=u=>{try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch(e){return null}};
+const toText=html=>{const d=new DOMParser().parseFromString('<div>'+html+'</div>','text/html');for(const b of d.querySelectorAll('br,p'))b.append(' ');return (d.body.textContent||'').replace(/\s+/g,' ').trim()};
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
+function add(item){
+ if(!item.url||!item.title||isNaN(item.at))return;
+ const key=item.url,tk=item.title.slice(0,60).toLowerCase();if(news.has(key)||titles.has(tk))return;
+ item.ja=/[぀-ヿ]/.test(item.title)?item.title:null;
+ news.set(key,item);titles.add(tk);if(!firstLoad)freshIds.add(key);
+}
+/* machine translation to Japanese (Google Translate public endpoint), newest first, batched */
+const TR={state:'wait',last:null,err:'',busy:false};
+async function trOne(text){
+ const j=await getJSON('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ja&dt=t&q='+encodeURIComponent(text));
+ return (j[0]||[]).map(s=>s[0]||'').join('');
+}
+async function translate(){
+ if(TR.busy)return;TR.busy=true;
+ try{
+  const todo=[...news.values()].filter(x=>!x.ja&&!x.trFail).sort((a,b)=>b.at-a.at).slice(0,6);
+  if(todo.length){
+   const r=await Promise.allSettled(todo.map(x=>trOne(x.title.replace(/\s+/g,' ').slice(0,400))));
+   r.forEach((v,i)=>{if(v.status==='fulfilled'&&v.value)todo[i].ja=v.value;else todo[i].trTry=(todo[i].trTry||0)+1;if(todo[i].trTry>=3)todo[i].trFail=true});
+   if(r.every(v=>v.status==='rejected'))throw r[0].reason;
+   renderNews();
+  }
+  TR.state='ok';TR.last=new Date();TR.err='';
+ }catch(e){TR.state='ng';TR.err=e.name==='AbortError'?'時間切れ':String(e.message||e)}
+ finally{TR.busy=false}
+}
+async function getJSON(url){
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+ try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);const tx=await r.text();try{return JSON.parse(tx)}catch(e){throw new Error('応答が不正')}}finally{clearTimeout(t)}
+}
+const gd=s=>new Date(s.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/,'$1-$2-$3T$4:$5:$6Z'));
+const FETCH={
+ async rss(){
+  const r=await Promise.allSettled(FEEDS.map(([name,f])=>getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f)).then(j=>{if(j.status!=='ok')throw new Error(name+': '+(j.message||'error'));for(const it of (j.items||[])){const u=safeUrl(it.link);add({url:u,title:toText(String(it.title||'')),src:name+(u?' ・ '+host(u):''),kind:'media',at:new Date(String(it.pubDate||'').replace(' ','T')+(/[zZ+]/.test(String(it.pubDate||'').slice(10))?'':'Z'))})}})));
+  const bad=r.filter(x=>x.status==='rejected').length;
+  if(bad===r.length)throw r[0].reason;
+  S.rss.name='報道機関（主要経済メディア・中央銀行のRSS：'+(r.length-bad)+'/'+r.length+'社 取得）';
+ },
+ async gdelt(){
+  const j=await getJSON('https://api.gdeltproject.org/api/v2/doc/doc?query='+encodeURIComponent(GDELT_Q)+'&mode=artlist&format=json&maxrecords=75&sort=datedesc&timespan=2h');
+  for(const a of (j.articles||[])){const u=safeUrl(a.url);add({url:u,title:String(a.title||'').trim(),src:a.domain||host(u),kind:'media',lang:a.language||'',at:gd(String(a.seendate||''))})}
+ },
+ async masto(){
+  const jobs=[];for(const [srv,tags] of MASTO)for(const t of tags)jobs.push(getJSON(`https://${srv}/api/v1/timelines/tag/${encodeURIComponent(t)}?limit=20`).then(list=>{for(const p of list){if(p.sensitive||p.reblog)continue;const u=safeUrl(p.url||p.uri);let txt=toText(p.content||'');if(txt.length<25)continue;if(txt.length>200)txt=txt.slice(0,200)+'…';add({url:u,title:txt,src:'@'+(p.account&&p.account.acct||'unknown')+(String(p.account&&p.account.acct||'').includes('@')?'':'@'+srv),kind:p.account&&p.account.bot?'media':'person',at:new Date(p.created_at)})}}));
+  const r=await Promise.allSettled(jobs);if(r.every(x=>x.status==='rejected'))throw r[0].reason;
+ },
+ async hn(){
+  const since=Math.floor(Date.now()/1000)-86400;
+  const r=await Promise.allSettled(HNQ.map(q=>getJSON('https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=10&restrictSearchableAttributes=title&numericFilters=created_at_i>'+since+'&query='+encodeURIComponent(q)).then(j=>{for(const h of (j.hits||[])){const u=safeUrl(h.url||('https://news.ycombinator.com/item?id='+h.objectID));add({url:u,title:String(h.title||'').trim(),src:(h.url?host(h.url)+' ・ ':'')+'HN @'+h.author,kind:'comm',at:new Date(h.created_at)})}})));
+  if(r.every(x=>x.status==='rejected'))throw r[0].reason;
+ }
+};
+async function run(k){
+ try{await FETCH[k]();S[k].state='ok';S[k].last=new Date();S[k].err=''}
+ catch(e){S[k].state='ng';S[k].err=e.name==='AbortError'?'時間切れ':String(e.message||e)}
+ renderNews();src();
+ setTimeout(()=>run(k),S[k].state==='ng'&&k==='gdelt'?120000:S[k].every);
+}
+function ago(d){const s=Math.max(0,(Date.now()-d)/1000);return s<60?Math.floor(s)+'秒前':s<3600?Math.floor(s/60)+'分前':s<86400?Math.floor(s/3600)+'時間前':Math.floor(s/86400)+'日前'}
+function renderNews(){
+ const all=[...news.values()].sort((a,b)=>b.at-a.at);
+ if(all.length>400){for(const x of all.slice(400))news.delete(x.url);all.length=400}
+ const list=all.filter(x=>filter==='all'||x.kind===filter).slice(0,120);
+ const cnt={media:0,person:0,comm:0};for(const x of all)cnt[x.kind]++;
+ document.getElementById('ncount').textContent=`報道 ${cnt.media}・個人 ${cnt.person}・コミュニティ ${cnt.comm}`;
+ const ul=document.getElementById('news');
+ if(!list.length){ul.innerHTML=`<li class="empty">${Object.values(S).some(s=>s.state==='wait')?'ニュースを取得しています…':'この種類のニュースはまだありません。データ源の状態を確認してください。'}</li>`;return}
+ ul.innerHTML=list.map(x=>`<li class="${freshIds.has(x.url)?'new':''}"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><div class="t"><span class="kind ${KIND[x.kind][1]}">${KIND[x.kind][0]}</span><span>${esc(hm(x.at))}（${esc(ago(x.at))}）</span><span>${esc(x.src)}</span>${x.ja&&x.ja!==x.title?'<span class="tr">自動翻訳</span>':x.ja?'':'<span class="tr">翻訳待ち</span>'}</div><div class="h"${x.ja&&x.ja!==x.title?` title="原文: ${esc(x.title)}"`:''}>${esc(x.ja||x.title)}</div></a></li>`).join('');
+ freshIds.clear();firstLoad=false;
+}
+function src(){
+ const real=Object.values(S).map(s=>`<tr><td>${esc(s.name)}</td><td class="${s.state}">${s.state==='ok'?'正常 '+esc(hm(s.last)):s.state==='ng'?'エラー（'+esc(s.err)+'）':'接続中…'}</td></tr>`).join('');
+ const trRow=`<tr><td>日本語への自動翻訳（Google 翻訳）</td><td class="${TR.state}">${TR.state==='ok'?'正常 '+esc(hm(TR.last)):TR.state==='ng'?'エラー（'+esc(TR.err)+'）':'待機中'}</td></tr>`;
+ const mock=['暗号資産取引所の約定（予定）','ETF価格・出来高（予定）'].map(n=>`<tr><td>${esc(n)}</td><td class="wait">未接続（模擬表示）</td></tr>`).join('');
+ document.getElementById('src').innerHTML=real+trRow+mock;
+}
+
+function setMode(m){
+ mode=m;selected=null;parts=[];rings=[];spawnAcc=0;
+ const tl=m==='24h';document.getElementById('timeline').hidden=!tl;document.getElementById('kpis').hidden=tl;document.querySelector('.under').classList.toggle('solo',tl);
+ if(!tl&&playT){clearInterval(playT);playT=null;updPlay()}
+ for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',String(b.dataset.m===m));
+ draw(true);kpis();rows();detail();
+ if(tl)setHour(selH);
+}
+for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setMode(b.dataset.m));
+for(const b of document.querySelectorAll('.views button'))b.addEventListener('click',()=>{view=b.dataset.v;draw(true)});
+for(const b of document.querySelectorAll('#p-news .chips button'))b.addEventListener('click',()=>{filter=b.dataset.f;for(const c of document.querySelectorAll('#p-news .chips button'))c.setAttribute('aria-pressed',String(c===b));renderNews()});
+for(const b of document.querySelectorAll('.ptabs button'))b.addEventListener('click',()=>{for(const c of document.querySelectorAll('.ptabs button')){const on=c===b;c.setAttribute('aria-pressed',String(on));document.getElementById('p-'+c.dataset.p).hidden=!on}});
+document.getElementById('fs').addEventListener('click',()=>{try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
+document.addEventListener('fullscreenchange',()=>{document.getElementById('fs').textContent=document.fullscreenElement?'全画面を終了':'全画面'});
+chart.on('click',p=>{if(p.data&&p.data.info){selected=p.data.info;detail();heat()}});
+for(const b of document.querySelectorAll('.achips button'))b.addEventListener('click',()=>{aPeriod=b.dataset.a;for(const c of document.querySelectorAll('.achips button'))c.setAttribute('aria-pressed',String(c===b));rows()});
+const updPlay=()=>{document.getElementById('play').textContent=playT?'停止':'再生'};
+document.getElementById('hour').addEventListener('input',e=>setHour(+e.target.value));
+document.getElementById('play').addEventListener('click',()=>{if(playT){clearInterval(playT);playT=null}else{if(selH>=23)setHour(0);playT=setInterval(()=>{if(selH>=23){clearInterval(playT);playT=null;updPlay();return}setHour(selH+1)},900)}updPlay()});
+document.getElementById('heat').addEventListener('click',e=>{const t=e.target.closest('rect.c');if(!t)return;selected={kind:'node',k:t.dataset.k};setHour(+t.dataset.i)});
+const tick=()=>{
+ document.getElementById('clock').textContent=hm(new Date());
+ const now=Date.now();live=live.filter(t=>now-t.at<20000);
+ const n=2+Math.floor(rnd()*4);for(let k=0;k<n;k++){const t=newTrade();live.push(t);if(mode==='live'&&!RM.matches)setTimeout(()=>spawn(t.from,t.to,liveR(t.usd)),rnd()*1900)}
+ if(selected&&selected.kind==='live'&&!live.includes(selected.t))selected=null;
+ if(mode==='live'){draw(false);kpis();detail()}
+};
+readColors();makeData();
+for(let k=0;k<10;k++)live.push(newTrade());
+setMode('live');src();
+setInterval(tick,2000);
+fxSize();requestAnimationFrame(frame);
+setInterval(()=>{translate().then(src)},2500);
+run('masto');setTimeout(()=>run('hn'),400);setTimeout(()=>run('rss'),800);setTimeout(()=>run('gdelt'),1500);
+const ro=new ResizeObserver(()=>{chart.resize();draw(true);fxSize()});const ro2=new ResizeObserver(()=>heat());ro2.observe(document.getElementById('heat'));ro.observe(document.getElementById('map'));
+const retheme=()=>{readColors();draw(true);heat()};
+new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
+}
+</script>
+</body>
+</html>
