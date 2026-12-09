@@ -124,7 +124,8 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
 .tk{display:block;font-size:11px;color:var(--mute)}
 .src th{text-align:left;font-size:12px;color:var(--mute);padding:10px 0 4px;border-bottom:1px solid var(--ink)}
 .src small{color:var(--mute);white-space:normal}
-:root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05)}
+:root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#008a17,#0aac23)}
+#rot>*{flex-shrink:0}.rctx h3{font-size:13px;margin:4px 0 2px}.rctx:empty{display:none}.rctx .src td:last-child{white-space:normal}
 .mapbox[hidden],.under[hidden],#rot[hidden]{display:none}
 #rot{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .rhead{display:flex;flex-direction:column;gap:6px}
@@ -165,7 +166,7 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
 <header class="top">
  <div>
   <h1>世界の資金フロー</h1>
-  <p class="sub">投資判断用モニター ・ 暗号資産取引所の約定と出来高、財務省・米財務省の証券売買統計、ETF、ニュースの実データ（英語などは日本語に自動翻訳）</p>
+  <p class="sub">投資判断用モニター ・ 暗号資産取引所の約定と出来高、財務省・米財務省・FRB・JPXの売買統計、ETF、ニュースの実データ（英語などは日本語に自動翻訳）</p>
  </div>
  <div class="tabs" role="group" aria-label="期間">
   <button id="m-live" data-m="live" aria-pressed="true">リアルタイム</button>
@@ -202,13 +203,14 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
  </div>
  <section id="rot" hidden aria-label="通貨から資産、資産から別の資産への資金の移り変わり">
   <div class="rhead">
-   <div class="chips" role="group" aria-label="データの種類" id="rk"><button data-r="crypto" aria-pressed="true">暗号資産（実データ）</button><button data-r="mof" aria-pressed="false">日本の投資家（財務省・週次）</button><button data-r="tic" aria-pressed="false">各国→米国の証券（米財務省・月次）</button><button data-r="etf" aria-pressed="false">資産クラスの乗り換え（推定）</button></div>
+   <div class="chips" role="group" aria-label="データの種類" id="rk"><button data-r="crypto" aria-pressed="true">暗号資産（実データ）</button><button data-r="mof" aria-pressed="false">日本の投資家（財務省・週次）</button><button data-r="tic" aria-pressed="false">各国→米国の証券（米財務省・月次）</button><button data-r="useq" aria-pressed="false">米国株の資金（FRB・四半期）</button><button data-r="jpeq" aria-pressed="false">日本株の資金（JPX・週次）</button><button data-r="etf" aria-pressed="false">資産クラスの乗り換え（推定）</button></div>
    <div class="chips" role="group" aria-label="集計の長さ" id="rw"></div>
   </div>
   <h2 id="rtitle"></h2>
   <div class="tlbar"><button id="rplay" type="button">再生</button><input id="rslider" type="range" min="0" max="0" value="0" aria-label="表示する期間"><span id="rlabel"></span></div>
   <div id="sankey"><svg id="sk" role="img" aria-label="資金の出どころから行き先への流れ（帯の太さ＝金額）"></svg></div>
   <div class="rlegend" id="rleg"></div>
+  <div class="rctx" id="rctx"></div>
   <p id="rkey" hidden><button type="button" id="rkeybtn">Twelve Data のAPIキーを登録する</button></p>
   <div id="trend"><svg id="tr" role="img" aria-label="期間ごとの推移。棒をクリックでその期間を表示"></svg></div>
   <p class="note" id="rnote"></p>
@@ -256,7 +258,7 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
    <p>粒の送り元・送り先の組み合わせは推定です。ある通貨で暗号資産が買われたとき、その時点で別の通貨圏で売られている量に応じて送り先を割り当てています（暗号資産を経由した通貨圏間の資金の動きの目安）。</p>
    <p>24時間推移・1時間〜1か月：各取引所の1時間足・日足の出来高（実データ）です。買い／売りの内訳は、トルコ・ブラジル（Binance）は取引所の公表値、その他はローソク足の値動きからの推定です。日本は bitbank、韓国は Upbit、カナダ・豪州・スイスは Kraken、米国・ユーロ圏・英国は Coinbase の値です。</p>
    <p>米ドル換算は欧州中央銀行の参照レート（Frankfurter）を使っています。株・為替・債券の国際的な資金移動そのものは、リアルタイムでは公開されていないため含まれません。</p>
-   <p>資産の移り変わり：①暗号資産は各取引所の通貨ペア別の出来高（実データ・買い／売りの内訳は一部推定）、②日本の投資家は財務省「対外及び対内証券売買契約等の状況（週次）」、③各国→米国の証券は米財務省 TIC（SLT Table 1・月次）の公式統計です。②③は GitHub Actions が毎日公式サイトから取得してこのサイト内に保存しています。④資産クラスの乗り換えはETFの資金の出入りから按分した推定です。</p>
+   <p>資産の移り変わり：①暗号資産は各取引所の通貨ペア別の出来高（実データ・買い／売りの内訳は一部推定）、②日本の投資家は財務省「対外及び対内証券売買契約等の状況（週次）」、③各国→米国の証券は米財務省 TIC（SLT Table 1・月次）の公式統計です。②③は GitHub Actions が毎日公式サイトから取得してこのサイト内に保存しています。④資産クラスの乗り換えはETFの資金の出入りから按分した推定です。米国株の資金は FRB の資金循環統計（Z.1・四半期）、日本株の資金は JPX の投資部門別株式売買状況（週次）の買い越し・売り越しで、どちらも GitHub Actions が毎日取得しています。</p>
    <p>地図の丸をクリックすると、その国・地域の為替、暗号資産の取引、株式ETF、米国の証券の売買（日本は財務省の週次統計も）をまとめて表示します。</p>
    <p>個人の投稿は検証されていない情報を含みます。投資判断の前に必ず一次情報を確認してください。</p>
   </div>
@@ -848,21 +850,23 @@ function rotRender(){
  if(mode!=='rot')return;
  const kd=RV.kind,K=RVK[kd],w=RV.win[kd],n=K.n(w),sl=document.getElementById('rslider'),sk=document.getElementById('sk'),tr=document.getElementById('tr');
  document.getElementById('rtitle').textContent=K.title;document.getElementById('rnote').textContent=K.note;
- document.getElementById('rleg').innerHTML=K.leg().map(([nm,c])=>`<span><i style="background:${c}"></i>${esc(nm)}</span>`).join('')+'<span><i style="background:var(--mute)"></i>通貨・現金</span><span>帯の太さ＝金額</span>'+(kd==='etf'?'<span>点線の薄い帯＝推定の乗り換え</span>':'');
+ document.getElementById('rleg').innerHTML=K.leg().map(([nm,c])=>`<span><i style="background:${c}"></i>${esc(nm)}</span>`).join('')+(K.noCash?'':'<span><i style="background:var(--mute)"></i>通貨・現金</span>')+'<span>帯の太さ＝金額</span>'+(kd==='etf'?'<span>点線の薄い帯＝推定の乗り換え</span>':'');
  const keyNeed=kd==='etf'&&!tdKey;
  document.getElementById('rkey').hidden=!keyNeed;
  if(keyNeed||!n){const why=keyNeed?'資産クラスの乗り換えには Twelve Data の無料APIキーが必要です（下のボタンから登録）':kd==='crypto'?'取引所のローソク足を取得しています…':kd==='etf'?'ETFのデータを取得しています…（約2〜3分）':'公式統計を読み込んでいます…';
-  drawSankey(sk,{nodes:[],links:[],empty:why},K.fmt);tr.innerHTML='';sl.min=0;sl.max=0;document.getElementById('rlabel').textContent='';document.getElementById('rtable').innerHTML='';return}
+  drawSankey(sk,{nodes:[],links:[],empty:why},K.fmt);tr.innerHTML='';sl.min=0;sl.max=0;document.getElementById('rlabel').textContent='';document.getElementById('rctx').innerHTML='';document.getElementById('rtable').innerHTML='';return}
  const wn=kd==='crypto'?1:+w,minI=Math.min(n-1,wn-1);
  let i=RV.idx[kd+w];if(i==null||i>n-1)i=n-1;if(i<minI)i=minI;RV.idx[kd+w]=i;
  sl.min=minI;sl.max=n-1;sl.value=i;document.getElementById('rlabel').textContent=K.lab(i,kd==='crypto'?w:+w);
  const m=K.model(i,w);drawSankey(sk,m,K.fmt);
  document.getElementById('trend').classList.toggle('two',kd==='mof');
  drawTrend(tr,K.trend(w),K.sel(i,wn),K.labels(w),K.fmt);
+ rotCtx(K,i,+w);
  const nm={};if(m)for(const x of m.nodes)nm[x.id]=x.name;
  const rows=m?m.links.filter(l=>l.v>0).sort((a,b)=>b.v-a.v).slice(0,30):[];
  document.getElementById('rtable').innerHTML='<tbody><tr><th>出どころ</th><th>行き先</th><th style="text-align:right">金額</th></tr>'+rows.map(l=>`<tr><td>${esc(nm[l.s]||l.s)}</td><td>${esc(nm[l.t]||l.t)}${l.est?' <small>（推定）</small>':''}</td><td>${esc(K.fmt(l.v))}</td></tr>`).join('')+'</tbody>';
 }
+function rotCtx(K,i,w){document.getElementById('rctx').innerHTML=K.ctx?K.ctx(i,w):''}
 function rotSet(i){RV.idx[RV.kind+RV.win[RV.kind]]=i;rotRender()}
 
 /* ---------- country panel: click a circle on the map ---------- */
@@ -904,10 +908,65 @@ function renderPop(){
  if(C&&C[tk]){const M=C[tk].months,L=M.at(-1),q=M.slice(-3);
   h+=`<h4>${k==='us'?'海外からの米国の証券の売買':'この国による米国の証券の売買'}（米財務省・${esc(ymLabel(L.m))}）</h4><table>`+TICA.map(([kk,nm])=>{const s3=q.reduce((a,x)=>a+x[kk],0);return tdr(esc(nm),`<span class="${sgn(L[kk])}">${L[kk]<0?'売り越し':'買い越し'} ${mUSD(Math.abs(L[kk]))}</span><br><small>3か月 ${mUSD(s3)}</small>`)}).join('')+'</table>'}
  if(k==='jp'&&MAC&&MAC.mof){const w=MAC.mof.weeks.at(-1);h+=`<h4>証券の売買（財務省・${esc(wkLabel(w.s,w.e))}）</h4><table>`+MOFA.map(([kk,nm])=>tdr('日本の投資家 → 海外の'+esc(nm),`<span class="${sgn(w.o[kk][2])}">${w.o[kk][2]<0?'売り越し':'買い越し'} ${oku(Math.abs(w.o[kk][2]))}</span>`)).join('')+MOFA.map(([kk,nm])=>tdr('海外投資家 → 日本の'+esc(nm),`<span class="${sgn(w.i[kk][2])}">${w.i[kk][2]<0?'売り越し':'買い越し'} ${oku(Math.abs(w.i[kk][2]))}</span>`)).join('')+'</table>'}
- h+=`<p style="margin:10px 0 0"><button type="button" class="linkbtn" id="popgo" data-r="${k==='jp'?'mof':'tic'}">資産の移り変わりで見る →</button></p>`;
+ h+=`<p style="margin:10px 0 0"><button type="button" class="linkbtn" id="popgo" data-r="${k==='jp'?'jpeq':k==='us'?'useq':'tic'}">資産の移り変わりで見る →</button></p>`;
  el.innerHTML=h;el.hidden=false;
 }
 function stats0(k){const now=Date.now(),x={inn:0,out:0,n:0};for(const t of live){if(t.r!==k||now-t.at>WIN)continue;if(t.side==='buy')x.out+=t.usd;else x.inn+=t.usd;x.n++}return x}
+
+/* ---------- equity markets: who bought (money in) and who sold (money out) ---------- */
+const SC6=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)'];
+function mktModel(center,items,sum){
+ const nodes=[{id:'m',name:center,col:1,color:'var(--ink)'}],links=[];
+ for(const [k,nm,ci] of items){const v=sum[k]||0,c=SC6[ci];nodes.push({id:'b'+k,name:nm,col:0,color:c},{id:'s'+k,name:nm,col:2,color:c});if(v>0)links.push({s:'b'+k,t:'m',v,color:c});else if(v<0)links.push({s:'m',t:'s'+k,v:-v,color:c})}
+ return {nodes,links,empty:'この期間のデータがありません'};
+}
+const sideTd=(v,f)=>`<span class="${sgn(v)}">${v<0?'売り越し':'買い越し'} ${f(Math.abs(v))}</span>`;
+/* Japan: JPX weekly stocks by investor type */
+const JPI=[['fgn','海外投資家',0],['ind','個人',1],['trust','信託銀行',2],['corp','事業法人',3],['inv','投資信託',4],['self','証券自己売買',5],['ins','生保・損保',5],['bank','銀行',5],['sec','証券会社',5],['oco','その他の法人',5],['ofin','その他金融',5]];
+const JPG=['海外投資家','個人','信託銀行','事業法人','投資信託','その他'];
+const jpxW=()=>MAC&&MAC.jpx&&MAC.jpx.weeks.length?MAC.jpx.weeks:null;
+function jpeqModel(i,w){const W=jpxW();if(!W)return null;const s={};for(const x of W.slice(Math.max(0,i-w+1),i+1))for(const k in x.v)s[k]=(s[k]||0)+x.v[k];return mktModel('日本株',JPI,s)}
+function jpeqTrend(){const W=jpxW();if(!W)return null;return [{title:'投資部門別の日本株の売買（買い越し＝上・売り越し＝下）',series:JPG.map((nm,gi)=>({name:nm,color:SC6[gi],vals:W.map(x=>JPI.filter(a=>a[2]===gi).reduce((s,a)=>s+(x.v[a[0]]||0),0))}))}]}
+function jpeqCtx(i,w){
+ const W=jpxW();if(!W||!MAC.mof)return '';const s0=W[Math.max(0,i-w+1)].s,e0=W[i].e;
+ const M=MAC.mof.weeks.filter(x=>x.e>=s0&&x.s<=e0);if(!M.length)return '<p class="note">同じ期間の財務省統計はまだ公表されていません。</p>';
+ const sm=f=>M.reduce((a,x)=>a+f(x),0);
+ return `<h3>同じ期間の関連する動き（財務省・${esc(wkLabel(M[0].s,M.at(-1).e))}）</h3><table class="src"><tbody>`+
+  tdr('日本の投資家 → 海外の株式（投資信託経由を含む）',sideTd(sm(x=>x.o.eq[2]),oku))+tdr('日本の投資家 → 海外の中長期債',sideTd(sm(x=>x.o.lt[2]),oku))+
+  tdr('海外投資家 → 日本の株式（財務省ベース）',sideTd(sm(x=>x.i.eq[2]),oku))+tdr('海外投資家 → 日本の中長期債',sideTd(sm(x=>x.i.lt[2]),oku))+'</tbody></table>';
+}
+/* US: Fed Z.1 corporate equities transactions */
+const USI=[['hh','家計',0],['row','海外投資家',1],['mf','投資信託',2],['pen','年金基金',3],['ins','保険会社',3],['buy','企業',4],['hf','ヘッジファンド等',5],['bank','銀行',5],['gov','政府',5],['nfh','事業会社',5]];
+const USG=['家計','海外投資家','投資信託','年金・保険','企業の自社株買い','その他'];
+const z1Q=()=>MAC&&MAC.z1&&MAC.z1.quarters.length?MAC.z1.quarters.slice(-20):null;
+const usv=x=>Object.assign({},x.v,{buy:-(x.v.nfi||0)}); // net buybacks: companies buying their own shares = money into the market
+function useqModel(i,w){
+ const Q=z1Q();if(!Q)return null;const s={};for(const x of Q.slice(Math.max(0,i-w+1),i+1)){const v=usv(x);for(const k in v)s[k]=(s[k]||0)+v[k]}
+ const m=mktModel('米国株',USI,s);for(const n of m.nodes){if(n.id==='bbuy')n.name='企業の自社株買い';if(n.id==='sbuy')n.name='企業の新規発行'}return m;
+}
+function useqTrend(){const Q=z1Q();if(!Q)return null;return [{title:'部門別の米国株の売買（買い越し＝上、企業は自社株買いが発行を上回ると上）',series:USG.map((nm,gi)=>({name:nm,color:SC6[gi],vals:Q.map(x=>{const v=usv(x);return USI.filter(a=>a[2]===gi).reduce((s,a)=>s+(v[a[0]]||0),0)})}))}]}
+function useqCtx(i,w){
+ const Q=z1Q(),C=MAC&&MAC.tic&&MAC.tic.countries;if(!Q)return '';const sl=Q.slice(Math.max(0,i-w+1),i+1),months=new Set();
+ for(const x of sl){const y=x.q.slice(0,4),n=+x.q.slice(5);for(let k=1;k<=3;k++)months.add(y+'-'+String((n-1)*3+k).padStart(2,'0'))}
+ let h='<h3>同じ期間の関連する動き</h3><table class="src"><tbody>'+tdr('ETFによる株式の買い（左右の各部門がETFを買った分の行き先）',sideTd(sl.reduce((a,x)=>a+(x.v.etf||0),0),mUSD));
+ if(C){const rows=Object.keys(C).filter(c=>c!=='all').map(c=>{const ms=C[c].months.filter(x=>months.has(x.m));return {c,n:ms.length,v:ms.reduce((a,x)=>a+x.e,0)}}).filter(x=>x.n).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,6);
+  const got=C.all.months.filter(x=>months.has(x.m)).length;
+  h+=rows.map(x=>tdr('海外投資家の内訳：'+esc(C[x.c].name)+'（米財務省 TIC）',sideTd(x.v,mUSD))).join('');
+  if(got&&got<months.size)h+=tdr('<small>TIC は '+got+'/'+months.size+' か月分のみ公表済み</small>','')}
+ return h+'</tbody></table>';
+}
+const qLabel=q=>q.slice(0,4)+'年'+['1〜3','4〜6','7〜9','10〜12'][+q.slice(5)-1]+'月期';
+RVK.jpeq={title:'買い越した投資家 → 日本株 → 売り越した投資家（JPX 投資部門別）',wins:[['1','1週間'],['4','4週間'],['13','13週間']],fmt:oku,noCash:1,
+ n:()=>jpxW()?jpxW().length:0,labels:()=>jpxW().map(x=>{const p=x.e.split('-');return (+p[1])+'/'+(+p[2])}),
+ model:(i,w)=>jpeqModel(i,+w),trend:()=>jpeqTrend(),sel:(i,w)=>[Math.max(0,i-w+1),i],lab:(i,w)=>{const W=jpxW();return wkLabel(W[Math.max(0,i-w+1)].s,W[i].e)+'（'+Math.min(w,i+1)+'週間の合計）'},ctx:(i,w)=>jpeqCtx(i,w),
+ leg:()=>JPG.map((n,i)=>[n,SC6[i]]),
+ note:'日本取引所グループ（JPX）「投資部門別 株式売買状況」（東京・名古屋の二市場、金額）の週次の買い越し・売り越し（実データ、単位 億円）。左＝その期間に日本株を買い越した投資家（資金の出どころ）、右＝売り越した投資家（資金の行き先）。信託銀行は主に年金資金、事業法人は主に自社株買い、証券自己売買は証券会社が自己資金で行う売買です。東証・名証の合計です。JPXのサイトで公開されている直近の週から、毎週自動で蓄積しています。'};
+RVK.useq={title:'買い越した部門 → 米国株 → 売り越した部門（FRB 資金循環統計）',wins:[['1','1四半期'],['4','1年（4四半期）']],fmt:mUSD,noCash:1,
+ n:()=>z1Q()?z1Q().length:0,labels:()=>z1Q().map(x=>x.q.slice(2)),
+ model:(i,w)=>useqModel(i,+w),trend:()=>useqTrend(),sel:(i,w)=>[Math.max(0,i-w+1),i],lab:(i,w)=>{const Q=z1Q();return (w>1?qLabel(Q[Math.max(0,i-w+1)].q)+'〜':'')+qLabel(Q[i].q)},ctx:(i,w)=>useqCtx(i,w),
+ leg:()=>USG.map((n,i)=>[n,SC6[i]]),
+ note:'米連邦準備制度（FRB）の資金循環統計（Z.1・株式の取引の表）の部門別の買い越し・売り越し（実データ。年率の値を4で割った四半期の金額）。左＝買い越した部門と企業の自社株買い、右＝売り越した部門と企業の新規発行（資金調達）。ヘッジファンド等には証券会社・その他の金融機関を、事業会社には企業による他社株の保有を含みます。ETFを通じた買いはETFを買った各部門（家計など）に含めています。米国の投資家が保有する外国株を含みます。四半期ごとに約2か月半遅れて公表されます。'};
+RV.win.jpeq='4';RV.win.useq='1';
 
 function setMode(m){
  mode=m;selected=null;parts=[];rings=[];spawnAcc=0;
