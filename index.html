@@ -335,8 +335,8 @@ function stats(){
 }
 function nodes(){
  const g=stats(),el=document.getElementById('map'),W=el.clientWidth,narrow=W<520;
- const maxS=Math.max(12,Math.min(W*(view==='world'?.028:.045),34)),mx=Math.max(1,...Object.values(g).map(x=>x.gross));
- const order=Object.keys(R).sort((a,b)=>g[b].gross-g[a].gross),size=k=>g[k].gross?8+Math.sqrt(g[k].gross/mx)*maxS:6,px={},outside={};
+ const maxS=Math.max(18,Math.min(W*(view==='world'?.04:.065),48)),mx=Math.max(1,...Object.values(g).map(x=>x.gross));
+ const order=Object.keys(R).sort((a,b)=>g[b].gross-g[a].gross),size=k=>g[k].gross?12+Math.sqrt(g[k].gross/mx)*maxS:9,px={},outside={};
  try{for(const k of order)px[k]=chart.convertToPixel('geo',R[k][1])}catch(e){}
  order.forEach((k,i)=>{if(!px[k])return;for(let j=0;j<i;j++){const o=order[j];if(!px[o])continue;if(Math.hypot(px[k][0]-px[o][0],px[k][1]-px[o][1])<(size(k)+size(o))/2*.9+30){outside[k]=px[k][0]<px[o][0]?'left':'right';if(!outside[o])outside[o]=outside[k]==='left'?'right':'left'}}});
  return order.map(k=>{const x=g[k],net=x.inn-x.out,sz=size(k);
@@ -371,13 +371,13 @@ function spawn(a,b,r){
  const A=PXC[a],B=PXC[b],d=Math.hypot(B[0]-A[0],B[1]-A[1]);
  parts.push({a,b,r,t:0,dur:(1600+d*5)*(.8+rnd()*.4),bend:.16+rnd()*.16,jit:(rnd()-.5)*8});
 }
-const liveR=u=>Math.min(16,1.6+Math.sqrt(u/1e5)*2.2);
+const liveR=u=>Math.min(26,3+Math.sqrt(u/1e5)*3.6);
 function frame(ts){
  const dt=Math.min(64,ts-(lastT||ts));lastT=ts;
  const W=fx.clientWidth,H=fx.clientHeight;fctx.clearRect(0,0,W,H);
  if(mode!=='live'&&PAIRS.length&&!RM.matches){
   spawnAcc+=dt;const tot=PAIRS.reduce((a,x)=>a+x[2],0),mx=Math.max(...PAIRS.map(x=>x[2]));
-  while(spawnAcc>70){spawnAcc-=70;let r=rnd()*tot,pp=PAIRS[0];for(const x of PAIRS){r-=x[2];if(r<=0){pp=x;break}}spawn(pp[0],pp[1],2+Math.sqrt(pp[2]/mx)*7*(.7+rnd()*.6))}
+  while(spawnAcc>70){spawnAcc-=70;let r=rnd()*tot,pp=PAIRS[0];for(const x of PAIRS){r-=x[2];if(r<=0){pp=x;break}}spawn(pp[0],pp[1],3.5+Math.sqrt(pp[2]/mx)*11*(.7+rnd()*.6))}
  }
  for(const q of parts){
   q.t+=dt/q.dur;const A=PXC[q.a],B=PXC[q.b];if(!A||!B){q.t=1;continue}
@@ -387,7 +387,7 @@ function frame(ts){
   const fade=Math.min(1,q.t*8,(1-q.t)*10);
   fctx.globalAlpha=.16*fade;fctx.fillStyle=C.blue;fctx.beginPath();fctx.arc(x,y,q.r*2.1,0,6.283);fctx.fill();
   fctx.globalAlpha=.88*fade;fctx.beginPath();fctx.arc(x,y,q.r,0,6.283);fctx.fill();
-  if(q.t>=1&&q.r>3)rings.push({k:q.b,r:q.r,age:0});
+  if(q.t>=1&&q.r>5)rings.push({k:q.b,r:q.r,age:0});
  }
  parts=parts.filter(q=>q.t<1);
  for(const g of rings){g.age+=dt;const P=PXC[g.k];if(!P)continue;fctx.globalAlpha=Math.max(0,.5*(1-g.age/700));fctx.strokeStyle=C.blue;fctx.lineWidth=1.2;fctx.beginPath();fctx.arc(P[0],P[1],g.r+g.age*.03,0,6.283);fctx.stroke()}
