@@ -90,6 +90,8 @@ function parseTIC(text) {
   try { const w = parseMOF(await get(MOF_URL, 'shift_jis')); res.mof = { unit: '億円', source: MOF_URL, weeks: w } } catch (e) { res.errors.push(String(e.message || e)) }
   try { const t = parseTIC(await get(TIC_URL)); res.tic = { unit: '百万ドル', source: TIC_URL, countries: t } } catch (e) { res.errors.push(String(e.message || e)) }
   if (!res.mof && !res.tic) { console.error(res.errors.join('\n')); process.exit(1) }
+  // keep the old timestamp when nothing changed, so the daily job does not commit a no-op update
+  if (prev.updated && JSON.stringify([prev.mof, prev.tic, prev.errors]) === JSON.stringify([res.mof, res.tic, res.errors])) res.updated = prev.updated;
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(res));
   console.log('MOF weeks:', res.mof && res.mof.weeks.length, 'last', res.mof && res.mof.weeks.at(-1).e,
