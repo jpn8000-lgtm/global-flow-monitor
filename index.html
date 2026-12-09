@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Global Flow Monitor 見本</title>
-<meta name="claude:search" content="世界の地域ごとの取引規模を地図上の円の大きさと色で示す投資判断用モニターの見本です。過去24時間の資金の移り変わりを地域×時刻のヒートマップと再生できる地図で示し、資産クラス別の流出入は1時間から1か月まで切り替えて累積の推移を確認できます。金融ニュースは実データを日本語に自動翻訳して表示し、クリックで元記事へ移動できます。">
+<title>Global Flow Monitor</title>
+<meta name="claude:search" content="世界の通貨圏間の資金の流れを地図上を飛ぶ粒で示す投資判断用モニターです。暗号資産取引所の約定をリアルタイムに受信し、過去24時間の推移、1時間から1か月の出来高、ETFから推定した資産クラス別の資金流出入、日本語に自動翻訳した金融ニュースを表示します。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500&display=swap">
 <style>
@@ -114,6 +114,16 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
  .side section{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
 }
 .side section[hidden]{display:none}
+.keybox{background:var(--panel);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:10px}
+.keybox[hidden]{display:none}
+.keybox p{margin:0 0 8px}.keybox ol{margin:0 0 10px;padding-left:1.3em}
+.keybox a{color:var(--blue)}
+#keyform{display:flex;gap:8px;flex-wrap:wrap}
+#keyform input{flex:1;min-width:180px;font:16px Inter,system-ui,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.linkbtn{border:0;background:none;padding:0;min-height:32px;color:var(--blue);font-weight:500;font-size:12.5px;text-decoration:underline}
+.tk{display:block;font-size:11px;color:var(--mute)}
+.src th{text-align:left;font-size:12px;color:var(--mute);padding:10px 0 4px;border-bottom:1px solid var(--ink)}
+.src small{color:var(--mute);white-space:normal}
 @media(max-width:600px){.row{grid-template-columns:6.8em minmax(0,1fr) 4.4em 4.4em;font-size:13px;gap:6px}.kpi b{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.dot,.news li.new a{animation:none}}
 </style>
@@ -123,7 +133,7 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
 <header class="top">
  <div>
   <h1>世界の資金フロー</h1>
-  <p class="sub">投資判断用モニターの見本 ・ ニュースは実データ（英語などは日本語に自動翻訳）、地図と資産表は模擬データ</p>
+  <p class="sub">投資判断用モニター ・ 暗号資産取引所の約定と出来高、ETF、ニュースの実データ（英語などは日本語に自動翻訳）</p>
  </div>
  <div class="tabs" role="group" aria-label="期間">
   <button id="m-live" data-m="live" aria-pressed="true">リアルタイム</button>
@@ -145,12 +155,12 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
    <button id="v-asia" data-v="asia">アジア</button>
    <button id="v-west" data-v="west">欧米</button>
   </div>
-  <div class="legend"><span>粒＝送り元→送り先の資金（大きさ＝金額、数＝量）</span><span><i style="background:var(--blue)"></i>流入が多い地域</span><span><i style="background:var(--red)"></i>流出が多い地域</span><span>模擬データ</span></div>
+  <div class="legend"><span>粒＝通貨圏から通貨圏への資金（大きさ＝金額、数＝量）</span><span><i style="background:var(--blue)"></i>流入超</span><span><i style="background:var(--red)"></i>流出超</span></div>
  </div>
  <div class="timeline" id="timeline" hidden>
   <div class="tlbar"><button id="play" type="button">再生</button><input id="hour" type="range" min="0" max="23" value="23" aria-label="表示する時刻"><span id="hlabel"></span></div>
   <div class="fig"><svg id="heat" role="img" aria-label="地域別・時間別の資金の差し引き"></svg></div>
-  <p class="note">地域×時刻の差し引き。青＝流入が多い、赤＝流出が多い（濃いほど大きい）。マスをクリックでその時刻と地域を表示。模擬データ。</p>
+  <p class="note">地域×時刻の差し引き（各取引所の1時間足）。青＝流入超、赤＝流出超。色の濃さは地域ごとの最大値に対する割合。マスをクリックでその時刻と地域を表示。</p>
  </div>
  <div class="under">
   <div class="kpis" id="kpis"></div>
@@ -179,7 +189,14 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
   <div class="chips achips" role="group" aria-label="資産クラスの期間"><button id="a-1h" data-a="1h" aria-pressed="false">1時間</button><button id="a-1d" data-a="1d" aria-pressed="true">1日</button><button id="a-1w" data-a="1w" aria-pressed="false">1週間</button><button id="a-1m" data-a="1m" aria-pressed="false">1か月</button></div>
   <p class="asum" id="asum"></p>
   <div class="rows" id="rows"></div>
-  <p class="note">模擬データ。異常度＝過去90日の同じ期間と比べた偏り（zスコア）。±2以上で「異常」。</p>
+  <div class="keybox" id="keybox" hidden>
+   <p>株・債券・金などの資産クラスは、代表的なETF（SPY・EWJ・VGK・EEM・TLT・HYG・GLD・USO・IBIT）の価格と出来高から算出します。取得には Twelve Data の無料APIキーが必要です。</p>
+   <ol><li><a href="https://twelvedata.com/pricing" target="_blank" rel="noopener noreferrer">Twelve Data</a> で無料登録（Basic プラン）</li><li>ダッシュボードの「API Keys」に表示されるキーを下に貼り付けて保存</li></ol>
+   <form id="keyform"><input id="tdkey" type="password" autocomplete="off" placeholder="APIキーを貼り付け" aria-label="Twelve Data のAPIキー"><button type="submit">保存</button></form>
+   <p class="note">キーはこの端末のブラウザ内にだけ保存され、公開ページには含まれません（Twelve Data への問い合わせにのみ使います）。スマホとPCでそれぞれ一度入力してください。</p>
+  </div>
+  <p class="note">推定値（チャイキン・マネーフロー方式：売買代金×その足の引け値の位置）。異常度＝過去約半年の同じ長さの期間と比べた偏り（zスコア）。±2以上で「異常」。</p>
+  <p class="note" id="keynote" hidden><button id="keyreset" type="button" class="linkbtn">APIキーを変更・削除</button></p>
  </section>
  <section id="p-src" hidden>
   <table class="src"><tbody id="src"></tbody></table>
@@ -187,8 +204,10 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
    <p>ニュースは実データです。報道機関（CNBC・BBC・MarketWatch・Yahoo Finance・Investing.com・Nikkei Asia・CoinDesk・NHK・東洋経済・FRB・ECB の RSS と、GDELT が集める世界のニュースサイト）、個人の投稿（Mastodon の金融・投資関連タグ。新聞社などの自動配信アカウントは報道機関として表示）、コミュニティ（Hacker News）から自動で取得し、新しい順に並べます。クリックで元の記事や投稿が新しいタブで開きます。</p>
    <p>日本語以外の見出しは Google 翻訳で自動的に日本語にしています（「自動翻訳」の印付き）。誤訳があり得るため、PCでは見出しにマウスを乗せると原文が出ます。</p>
    <p>取得間隔：個人の投稿 20秒、コミュニティ 30秒、GDELT 60秒、RSS 3分（RSS は中継サービス rss2json 経由のため、反映に最大1時間程度の遅れが出ることがあります）。</p>
-   <p>「24時間推移」では、地域ごとの1時間ごとの資金の差し引きをヒートマップで示し、再生ボタンやスライダーで時刻を動かすと地図の円も変わります。資産クラス欄は上部の期間とは別に、1時間〜1か月を切り替えられ、折れ線は期間中の累積の流出入です（いずれも模擬データ）。</p>
-   <p>地図の粒は送り元から送り先へ移動する資金で、粒の大きさが金額、粒の数が量を表します。リアルタイムでは約定1件が粒1つです。地域の円は取引規模（流入＋流出）、色は差し引きの向きです。この見本の地図・資産表は模擬データです。</p>
+   <p>地図（リアルタイム）：Coinbase・Kraken・Bitstamp・bitFlyer・Upbit・Binance のビットコインとイーサリアムの約定を受信し、取引に使われた通貨（米ドル・ユーロ・円・ウォンなど）で国・地域に振り分けています。約定1件が粒1つで、粒の大きさは約定額（米ドル換算）です。</p>
+   <p>粒の送り元・送り先の組み合わせは推定です。ある通貨で暗号資産が買われたとき、その時点で別の通貨圏で売られている量に応じて送り先を割り当てています（暗号資産を経由した通貨圏間の資金の動きの目安）。</p>
+   <p>24時間推移・1時間〜1か月：各取引所の1時間足・日足の出来高（実データ）です。買い／売りの内訳は、トルコ・ブラジル（Binance）は取引所の公表値、その他はローソク足の値動きからの推定です。日本は bitbank、韓国は Upbit、カナダ・豪州・スイスは Kraken、米国・ユーロ圏・英国は Coinbase の値です。</p>
+   <p>米ドル換算は欧州中央銀行の参照レート（Frankfurter）を使っています。株・為替・債券の国際的な資金移動そのものは、リアルタイムでは公開されていないため含まれません。</p>
    <p>個人の投稿は検証されていない情報を含みます。投資判断の前に必ず一次情報を確認してください。</p>
   </div>
  </section>
@@ -200,98 +219,142 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
 <script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js"></script>
 <script>
 {
-const R={us:['米国',[-74,40.7]],jp:['日本',[139.7,35.7]],eu:['ユーロ圏',[8.7,50.1]],uk:['英国',[-0.1,51.5]],cn:['中国・香港',[114.2,22.3]],kr:['韓国',[127,37.5]],sg:['シンガポール',[103.8,1.35]],in:['インド',[72.9,19]],br:['ブラジル',[-46.6,-23.5]],au:['豪州',[151.2,-33.9]],me:['中東',[55.3,25.2]],za:['南アフリカ',[28,-26]]};
-const W8={us:30,jp:12,eu:12,kr:10,uk:6,cn:6,sg:6,in:4,br:4,au:3,me:4,za:1};
-const CUR={us:'USD',jp:'JPY',eu:'EUR',uk:'GBP',cn:'HKD',kr:'KRW',sg:'SGD',in:'INR',br:'BRL',au:'AUD',me:'AED',za:'ZAR'};
-const EX=['取引所A','取引所B','取引所C','取引所D','取引所E'];
-const COIN=['BTC','BTC','BTC','ETH','ETH','SOL'];
-const MODES={live:'リアルタイム',['24h']:'過去24時間',['1h']:'直近1時間',['1d']:'直近1日',['1w']:'直近1週間',['1m']:'直近1か月'};
-const IDX={['1h']:0,['1d']:1,['1w']:2,['1m']:3};
-const EST=[
- ['cn','us','新興国株 → 米国株',[0.4,6.1,31,96],[0.8,1.4,2.3,1.9]],
- ['jp','us','円 → ドル資産（円キャリー）',[0.6,8.4,38,140],[1.1,2.1,2.6,1.6]],
- ['eu','us','欧州株 → 米国債',[0.3,4.2,18,52],[0.4,0.9,1.2,0.7]],
- ['us','jp','海外勢の日本株買い',[0.2,2.9,15,61],[0.2,0.6,1.5,2.2]],
- ['br','us','新興国通貨 → ドル',[0.1,1.6,7.4,19],[0.6,1.8,2.1,1.1]],
- ['me','uk','オイルマネー → 英国資産',[0.1,1.2,5.8,24],[0.1,0.3,0.6,0.9]],
- ['us','in','米国 → インド株',[0.1,1.1,6.3,27],[0.3,0.5,0.4,1.3]],
- ['kr','us','韓国個人 → 米国株',[0.1,0.9,4.1,17],[0.5,1.1,1.6,1.8]],
- ['au','sg','豪州 → アジア債券',[0.05,0.5,2.2,8],[0.1,0.2,0.3,0.2]]
-];
-const AC=[
- ['米国株',[0.9,11.2,42,118],[0.6,1.2,1.9,1.4]],
- ['日本株',[0.2,2.6,13,55],[0.3,0.5,1.4,2.1]],
- ['欧州株',[-0.3,-3.9,-16,-44],[-0.4,-0.8,-1.3,-0.9]],
- ['新興国株',[-0.4,-5.8,-27,-81],[-0.7,-1.5,-2.4,-1.8]],
- ['米長期債',[0.3,3.8,16,49],[0.2,0.7,1.1,0.8]],
- ['ハイイールド債',[-0.1,-1.4,-6.2,-15],[-0.5,-1.3,-2.2,-1.2]],
- ['金',[0.2,1.9,7.6,26],[0.9,1.6,1.8,2.4]],
- ['原油',[-0.1,-0.8,-3.1,-6],[-0.2,-0.4,-0.6,-0.3]],
- ['暗号資産',[0.12,1.3,5.4,12],[1.4,1.9,1.2,0.6]]
-];
-// asset-class series per period (sums equal the period totals)
-const ser=(total,n,vol)=>{const e=[];for(let i=0;i<n;i++)e.push(rnd()-.5);const m=e.reduce((a,b)=>a+b,0)/n,sc=Math.abs(total)/n*vol+.02;return e.map(x=>total/n+(x-m)*sc*2)};
-const APN={['1h']:[0,12,'5分ごと'],['1d']:[1,24,'1時間ごと'],['1w']:[2,7,'1日ごと'],['1m']:[3,30,'1日ごと']};
-const APL={['1h']:'直近1時間',['1d']:'直近1日',['1w']:'直近1週間',['1m']:'直近1か月'};
-let aPeriod='1d',ACS=null;
-// hourly regional flows for the last 24h (index 0 = 23 hours ago, 23 = current hour)
-const SESS={jp:[0,6],kr:[0,6],cn:[1,8],sg:[1,9],au:[22,6],in:[3,10],me:[5,13],eu:[7,15],uk:[7,16],za:[7,15],us:[13,21],br:[12,20]};
-const PH={jp:0,kr:.3,cn:.6,sg:.9,au:-.4,in:1.4,me:2,eu:2.6,uk:2.9,za:2.4,us:4.1,br:4.4};
-let HR=null,selH=23,playT=null;
+const R={us:['米国',[-74,40.7],'USD'],eu:['ユーロ圏',[8.7,50.1],'EUR'],uk:['英国',[-0.1,51.5],'GBP'],jp:['日本',[139.7,35.7],'JPY'],kr:['韓国',[127,37.5],'KRW'],ca:['カナダ',[-79.4,43.7],'CAD'],au:['豪州',[151.2,-33.9],'AUD'],ch:['スイス',[8.5,47.4],'CHF'],tr:['トルコ',[29,41],'TRY'],br:['ブラジル',[-46.6,-23.5],'BRL']};
+const CUR={},BYCUR={};for(const k in R){CUR[k]=R[k][2];BYCUR[R[k][2]]=k}
+const MODES={live:'リアルタイム',['24h']:'過去24時間',['1h']:'直近1時間',['1d']:'直近24時間',['1w']:'直近1週間',['1m']:'直近1か月'};
+const WIN=60000;
+let mode='live',live=[],selected=null,view='world',filter='all',seed=7,selH=23,playT=null;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e9?s+'$'+(a/1e9).toFixed(a>=1e10?0:1)+'B':a>=1e6?s+'$'+(a/1e6).toFixed(1)+'M':a>=1e3?s+'$'+Math.round(a/1e3)+'K':s+'$'+Math.round(a)};
+const hm=d=>new Date(d).toTimeString().slice(0,8);
+const zc=z=>z==null?'n':Math.abs(z)>=2?'h':Math.abs(z)>=1.5?'w':'n';
+const zl=z=>z==null?'—':(z>0?'+':'')+z.toFixed(1)+(Math.abs(z)>=2?' 異常':Math.abs(z)>=1.5?' やや':'');
+const msg=e=>e&&e.name==='AbortError'?'時間切れ':String(e&&e.message||e);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const hourDate=i=>{const d=new Date();d.setMinutes(0,0,0);d.setHours(d.getHours()-(23-i));return d};
 const hl=i=>String(hourDate(i).getHours()).padStart(2,'0')+':00';
-let mode='live',live=[],selected=null,view='world',seed=7,filter='all';
-const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-function makeData(){
- ACS=AC.map(r=>{const o={};for(const p in APN)o[p]=ser(r[1][APN[p][0]],APN[p][1],2.2);return o});
- const nowH=new Date().getUTCHours();HR={};
- for(const k in R){HR[k]=[];for(let i=0;i<24;i++){const hu=(nowH-23+i+48)%24,[a,b]=SESS[k],on=a<b?(hu>=a&&hu<b):(hu>=a||hu<b),base=W8[k]*35e6*(on?1:.25),dr=.45*Math.sin(2*Math.PI*i/24+PH[k]);HR[k].push({inn:base*(1+dr)*(.8+.4*rnd()),out:base*(1-dr)*(.8+.4*rnd())})}}
- HR.jp[17].out*=2.6;HR.us[17].inn*=1.6;
-}
-const pick=w=>{let t=Object.values(w).reduce((a,b)=>a+b,0),r=rnd()*t;for(const k in w){r-=w[k];if(r<=0)return k}return 'us'};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const usd=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e9?s+'$'+(a/1e9).toFixed(a>=1e10?0:1)+'B':a>=1e6?s+'$'+(a/1e6).toFixed(1)+'M':s+'$'+Math.round(a/1e3)+'K'};
-const hm=d=>d.toTimeString().slice(0,8);
-const zc=z=>Math.abs(z)>=2?'h':Math.abs(z)>=1.5?'w':'n';
-const zl=z=>(z>0?'+':'')+z.toFixed(1)+(Math.abs(z)>=2?' 異常':Math.abs(z)>=1.5?' やや':'');
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let C={};
 const readColors=()=>{for(const k of ['ink','mute','land','coast','blue','red','bg'])C[k]=getComputedStyle(document.getElementById('p-'+k)).color};
 const chart=echarts.init(document.getElementById('map'));
 const VIEWS={world:{center:[15,22],zoom:1.15},asia:{center:[118,22],zoom:2.6},west:{center:[-35,40],zoom:2.2}};
-function newTrade(){
- let a=pick(W8),b=pick(W8);if(a===b)b=a==='us'?'jp':'us';
- return {from:a,to:b,usd:Math.exp(11+rnd()*4.2),coin:COIN[Math.floor(rnd()*COIN.length)],ex:EX[Math.floor(rnd()*EX.length)],at:new Date()};
+
+/* ---------- source status ---------- */
+const ST={};
+function setSt(id,name,state,err){const o=ST[id]||(ST[id]={});o.name=name;o.state=state;o.err=err||'';if(state==='ok')o.last=Date.now()}
+
+/* ---------- FX (USD conversion) ---------- */
+let FX=null;
+async function loadFX(){
+ const nm='為替レート（Frankfurter・欧州中央銀行の参照値）';
+ try{const j=await getJSON('https://api.frankfurter.dev/v1/latest?base=USD');FX=Object.assign({USD:1},j.rates);setSt('fx',nm,'ok')}catch(e){setSt('fx',nm,'ng',msg(e))}
 }
-// per-region totals: inn/out in USD, n = trades (live) or estimated flows
+const toUSD=(amt,cur)=>FX&&FX[cur]?amt/FX[cur]:null;
+
+/* ---------- live trades from exchange WebSockets ---------- */
+const WSF=[
+ {id:'coinbase',name:'Coinbase（米ドル・ユーロ・英ポンド）',url:'wss://ws-feed.exchange.coinbase.com',sub:[{type:'subscribe',product_ids:['BTC-USD','BTC-EUR','BTC-GBP','ETH-USD','ETH-EUR','ETH-GBP'],channels:['matches']}],
+  parse:m=>m.type==='match'?[{cur:m.product_id.split('-')[1],coin:m.product_id.split('-')[0],px:+m.price,q:+m.size,side:m.side==='sell'?'buy':'sell'}]:[]},
+ {id:'kraken',name:'Kraken（米ドル・ユーロ・英ポンド・カナダドル・豪ドル・スイスフラン・円）',url:'wss://ws.kraken.com/v2',sub:[{method:'subscribe',params:{channel:'trade',symbol:['BTC/USD','BTC/EUR','BTC/GBP','BTC/CAD','BTC/AUD','BTC/CHF','BTC/JPY','ETH/USD','ETH/EUR','ETH/GBP','ETH/CAD','ETH/AUD','ETH/CHF']}}],
+  parse:m=>m.channel==='trade'&&m.type==='update'?(m.data||[]).map(d=>({cur:d.symbol.split('/')[1],coin:d.symbol.split('/')[0],px:+d.price,q:+d.qty,side:d.side})):[]},
+ {id:'bitstamp',name:'Bitstamp（米ドル・ユーロ・英ポンド）',url:'wss://ws.bitstamp.net',sub:['btcusd','btceur','btcgbp','ethusd','etheur'].map(p=>({event:'bts:subscribe',data:{channel:'live_trades_'+p}})),
+  parse:m=>m.event==='trade'&&m.data?[{cur:m.channel.slice(-3).toUpperCase(),coin:m.channel.slice(12,15).toUpperCase(),px:+m.data.price,q:+m.data.amount,side:m.data.type===0?'buy':'sell'}]:[]},
+ {id:'bitflyer',name:'bitFlyer（円）',url:'wss://ws.lightstream.bitflyer.com/json-rpc',sub:['BTC_JPY','ETH_JPY'].map((p,i)=>({jsonrpc:'2.0',method:'subscribe',params:{channel:'lightning_executions_'+p},id:i+1})),
+  parse:m=>m.method==='channelMessage'&&m.params?(m.params.message||[]).map(d=>({cur:'JPY',coin:m.params.channel.indexOf('ETH')>=0?'ETH':'BTC',px:+d.price,q:+d.size,side:d.side==='BUY'?'buy':'sell'})):[]},
+ {id:'upbit',name:'Upbit（韓国ウォン）',url:'wss://api.upbit.com/websocket/v1',sub:[[{ticket:'gfm-'+Math.random().toString(36).slice(2)},{type:'trade',codes:['KRW-BTC','KRW-ETH']}]],
+  parse:m=>m.type==='trade'?[{cur:'KRW',coin:String(m.code).split('-')[1],px:+m.trade_price,q:+m.trade_volume,side:m.ask_bid==='BID'?'buy':'sell'}]:[]},
+ {id:'binance',name:'Binance（トルコリラ・ブラジルレアル）',url:'wss://data-stream.binance.vision/stream?streams=btctry@trade/btcbrl@trade/ethtry@trade/ethbrl@trade',sub:[],
+  parse:m=>{const d=m.data;return d&&d.e==='trade'?[{cur:d.s.slice(-3),coin:d.s.slice(0,-3),px:+d.p,q:+d.q,side:d.m?'sell':'buy'}]:[]}}
+];
+function connect(f){
+ let ws;if(!(f.id in ST))setSt(f.id,f.name,'wait');
+ try{ws=new WebSocket(f.url)}catch(e){setSt(f.id,f.name,'ng',msg(e));return retry(f)}
+ ws.binaryType='arraybuffer';f.ws=ws;
+ ws.onopen=()=>{f.tries=0;for(const s of f.sub)ws.send(JSON.stringify(s))};
+ ws.onmessage=e=>{let m,arr;try{m=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data));arr=f.parse(m)}catch(_){return}
+  if(arr.length){f.lastMsg=Date.now();if(ST[f.id].state!=='ok')setSt(f.id,f.name,'ok');else ST[f.id].last=f.lastMsg}
+  for(const t of arr)onTrade(t,f)};
+ ws.onclose=()=>{if(f.ws!==ws)return;setSt(f.id,f.name,'ng','切断・再接続中');retry(f)};
+}
+function retry(f){f.tries=(f.tries||0)+1;setTimeout(()=>connect(f),Math.min(60000,1500*2**f.tries))}
+let AGG={buy:{},sell:{}};
+function onTrade(t,f){
+ const r=BYCUR[t.cur];if(!r||!(t.px>0)||!(t.q>0))return;
+ const u=toUSD(t.px*t.q,t.cur);if(u==null)return;
+ const tr={r,usd:u,side:t.side,coin:t.coin,ex:f.name.split('（')[0],at:Date.now()};
+ live.push(tr);
+ if(mode==='live'&&!RM.matches&&!document.hidden&&u>=50){
+  const w=AGG[t.side==='buy'?'sell':'buy'];let tot=0;for(const k in w)if(k!==r)tot+=w[k];
+  if(tot>0){let x=Math.random()*tot,o=null;for(const k in w){if(k===r)continue;x-=w[k];if(x<=0){o=k;break}}
+   if(o)spawn(t.side==='buy'?r:o,t.side==='buy'?o:r,liveR(u))}
+ }
+}
+function aggregate(){const now=Date.now();live=live.filter(t=>now-t.at<WIN);const a={buy:{},sell:{}};for(const t of live)a[t.side][t.r]=(a[t.side][t.r]||0)+t.usd;AGG=a}
+
+/* ---------- hourly / daily volume history from exchange candles ---------- */
+const MK=[['us','cb','BTC-USD','Coinbase'],['eu','cb','BTC-EUR','Coinbase'],['uk','cb','BTC-GBP','Coinbase'],['jp','bb','btc_jpy','bitbank'],['kr','up','KRW-BTC','Upbit'],['ca','kr','XBTCAD','Kraken'],['au','kr','XBTAUD','Kraken'],['ch','kr','XBTCHF','Kraken'],['tr','bn','BTCTRY','Binance'],['br','bn','BTCBRL','Binance']];
+const clvFrac=(o,h,l,c)=>{const r=h-l;return r>0?.5+.25*(((c-l)-(h-c))/r):.5};
+const ymd=d=>d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');
+const CF={
+ cb:async(p,g)=>(await getJSON(`https://api.exchange.coinbase.com/products/${p}/candles?granularity=${g==='h'?3600:86400}`)).map(a=>({t:a[0]*1000,o:a[3],h:a[2],l:a[1],c:a[4],vol:a[5]*a[4]})),
+ kr:async(p,g)=>{const j=await getJSON(`https://api.kraken.com/0/public/OHLC?pair=${p}&interval=${g==='h'?60:1440}`);if(j.error&&j.error.length)throw new Error(j.error[0]);const key=Object.keys(j.result).find(k=>k!=='last');return j.result[key].map(a=>({t:a[0]*1000,o:+a[1],h:+a[2],l:+a[3],c:+a[4],vol:+a[5]*+a[6]}))},
+ bb:async(p,g)=>{const keys=g==='h'?[...new Set([0,1,2].map(i=>ymd(new Date(Date.now()-i*864e5))))]:[...new Set([0,40].map(i=>String(new Date(Date.now()-i*864e5).getUTCFullYear())))];
+  const out=[];for(const k of keys){try{const j=await getJSON(`https://public.bitbank.cc/${p}/candlestick/${g==='h'?'1hour':'1day'}/${k}`);for(const a of j.data.candlestick[0].ohlcv)out.push({t:+a[5],o:+a[0],h:+a[1],l:+a[2],c:+a[3],vol:+a[4]*+a[3]})}catch(e){}}
+  if(!out.length)throw new Error('取得失敗');return out},
+ up:async(p,g)=>(await getJSON(g==='h'?`https://api.upbit.com/v1/candles/minutes/60?market=${p}&count=30`:`https://api.upbit.com/v1/candles/days?market=${p}&count=40`)).map(a=>({t:Date.parse(a.candle_date_time_utc+'Z'),o:a.opening_price,h:a.high_price,l:a.low_price,c:a.trade_price,vol:a.candle_acc_trade_price})),
+ bn:async(p,g)=>(await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${p}&interval=${g==='h'?'1h':'1d'}&limit=${g==='h'?30:40}`)).map(a=>({t:a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],vol:+a[7],buy:+a[7]?+a[10]/+a[7]:.5}))
+};
+let CH={},CD={},HR=null,PD=null;
+async function loadCandles(g){
+ if(!FX)return;
+ const store=g==='h'?CH:CD,fail=[],nm=(g==='h'?'1時間足':'日足')+'（各取引所の出来高・'+MK.length+'市場）';let ok=0;
+ await Promise.all(MK.map(async([k,f,p,ex])=>{try{const arr=await CF[f](p,g);store[k]=arr.map(c=>({t:c.t,usd:toUSD(c.vol,R[k][2])||0,buy:c.buy!=null?c.buy:clvFrac(c.o,c.h,c.l,c.c)})).filter(c=>isFinite(c.t)&&isFinite(c.usd)).sort((a,b)=>a.t-b.t);ok++}catch(e){fail.push(ex+' '+p)}}));
+ setSt('c'+g,nm,ok?'ok':'ng',fail.length?(ok?'一部失敗：':'')+fail.join('、'):'');
+ build();src();
+}
+function build(){
+ const sum=a=>a.reduce((s,c)=>({inn:s.inn+c.usd*(1-c.buy),out:s.out+c.usd*c.buy,n:s.n+1}),{inn:0,out:0,n:0});
+ if(Object.keys(CH).length){const base=hourDate(0).getTime();HR={};
+  for(const k in R){HR[k]=Array.from({length:24},()=>({inn:0,out:0,n:0}));for(const c of CH[k]||[]){const i=Math.floor((c.t-base)/36e5);if(i>=0&&i<24){const x=HR[k][i];x.out+=c.usd*c.buy;x.inn+=c.usd*(1-c.buy);x.n++}}}}
+ const now=Date.now();PD={};
+ for(const k in R){const h=CH[k]||[],d=CD[k]||[];const d24=h.filter(c=>c.t>now-24*36e5),prev=d.slice(-31,-1);
+  const avg=prev.length?prev.reduce((s,c)=>s+c.usd,0)/prev.length:0,v24=d24.reduce((s,c)=>s+c.usd,0);
+  PD[k]={['1h']:sum(h.slice(-1)),['1d']:sum(d24),['1w']:sum(d.slice(-7)),['1m']:sum(d.slice(-30)),ratio:avg&&v24?v24/avg:null}}
+ if(mode!=='live'){draw(false);kpis();detail();heat()}
+}
+
+/* ---------- per-region totals for the current view ---------- */
 function stats(){
- const g={};for(const k in R)g[k]={gross:0,inn:0,out:0,n:0,links:[]};
- if(mode==='live'){for(const t of live){g[t.from].out+=t.usd;g[t.to].inn+=t.usd;g[t.from].n++;g[t.to].n++}}
- else if(mode==='24h'){for(const k in R){const x=HR[k][selH];g[k].inn=x.inn;g[k].out=x.out;g[k].n=1}}
- else{const i=IDX[mode];for(const e of EST){const v=e[3][i]*1e9;g[e[0]].out+=v;g[e[1]].inn+=v;g[e[0]].n++;g[e[1]].n++;g[e[0]].links.push(e);g[e[1]].links.push(e)}}
+ const g={};for(const k in R)g[k]={gross:0,inn:0,out:0,n:0};
+ if(mode==='live'){const now=Date.now();for(const t of live){if(now-t.at>WIN)continue;const x=g[t.r];if(t.side==='buy')x.out+=t.usd;else x.inn+=t.usd;x.n++}}
+ else if(mode==='24h'){if(HR)for(const k in R){const x=HR[k][selH];g[k].inn=x.inn;g[k].out=x.out;g[k].n=x.n}}
+ else if(PD){for(const k in R){const x=PD[k][mode];g[k].inn=x.inn;g[k].out=x.out;g[k].n=x.n}}
  for(const k in g)g[k].gross=g[k].inn+g[k].out;
  return g;
 }
 function nodes(){
- const g=stats(),el=document.getElementById('map'),W=el.clientWidth,H=el.clientHeight,narrow=W<520;
+ const g=stats(),el=document.getElementById('map'),W=el.clientWidth,narrow=W<520;
  const maxS=Math.max(12,Math.min(W*(view==='world'?.028:.045),34)),mx=Math.max(1,...Object.values(g).map(x=>x.gross));
  const order=Object.keys(R).sort((a,b)=>g[b].gross-g[a].gross),size=k=>g[k].gross?8+Math.sqrt(g[k].gross/mx)*maxS:6,px={},outside={};
  try{for(const k of order)px[k]=chart.convertToPixel('geo',R[k][1])}catch(e){}
- order.forEach((k,i)=>{if(!px[k])return;for(let j=0;j<i;j++){const o=order[j];if(!px[o])continue;const d=Math.hypot(px[k][0]-px[o][0],px[k][1]-px[o][1]);if(d<(size(k)+size(o))/2*.9){outside[k]=px[k][0]<px[o][0]?'left':'right';if(!outside[o])outside[o]=outside[k]==='left'?'right':'left'}}});
- return order.map(k=>{const x=g[k],net=x.inn-x.out,sz=size(k),big=false;
+ order.forEach((k,i)=>{if(!px[k])return;for(let j=0;j<i;j++){const o=order[j];if(!px[o])continue;if(Math.hypot(px[k][0]-px[o][0],px[k][1]-px[o][1])<(size(k)+size(o))/2*.9+30){outside[k]=px[k][0]<px[o][0]?'left':'right';if(!outside[o])outside[o]=outside[k]==='left'?'right':'left'}}});
+ return order.map(k=>{const x=g[k],net=x.inn-x.out,sz=size(k);
   return {name:R[k][0],value:[...R[k][1],x.gross],symbolSize:sz,
    itemStyle:{color:net<0?C.red:C.blue,opacity:x.gross?.85:.3,borderColor:C.bg,borderWidth:1.5},
-   label:{show:big||((!narrow||outside[k])&&x.gross>0),position:big?'inside':(outside[k]||'right'),distance:6,formatter:()=>big?`{n|${R[k][0]}}\n{v|${usd(x.gross)}}`:`{s|${R[k][0]} ${usd(x.gross)}}`},
+   label:{show:(!narrow||view!=='world')&&x.gross>0,position:outside[k]||'right',distance:6,formatter:()=>`{s|${R[k][0]} ${usd(x.gross)}}`},
    info:{kind:'node',k}}});
 }
 function draw(full){
  const el=document.getElementById('map'),wide=el.clientWidth/el.clientHeight>1.5,v=view==='world'&&wide?{center:[15,24],zoom:1.3}:VIEWS[view];
- const rich={n:{color:'#fff',fontSize:12,fontWeight:600,lineHeight:16,align:'center'},v:{color:'#fff',fontSize:14,fontWeight:700,lineHeight:18,align:'center'},s:{color:C.ink,fontSize:11,textBorderColor:C.bg,textBorderWidth:3}};
+ const rich={s:{color:C.ink,fontSize:11,textBorderColor:C.bg,textBorderWidth:3}};
  const data=nodes();
  if(full)chart.setOption({backgroundColor:'transparent',geo:{map:'world',roam:false,silent:true,center:v.center,zoom:v.zoom,itemStyle:{areaColor:C.land,borderColor:C.coast,borderWidth:.6},emphasis:{itemStyle:{areaColor:C.land},label:{show:false}}},
   series:[{id:'n',type:'scatter',coordinateSystem:'geo',zlevel:2,animation:false,label:{rich},data}]},true);
  else chart.setOption({series:[{id:'n',data}]});
  PAIRS=pairs();if(full)pxCache();
 }
+
 /* ---------- particles: money travelling from origin to destination (no lines) ---------- */
 const fx=document.getElementById('fx'),fctx=fx.getContext('2d'),RM=matchMedia('(prefers-reduced-motion: reduce)');
 let parts=[],rings=[],PXC={},PAIRS=[],lastT=0,spawnAcc=0;
@@ -299,17 +362,16 @@ function pxCache(){try{for(const k in R)PXC[k]=chart.convertToPixel('geo',R[k][1
 function fxSize(){const d=window.devicePixelRatio||1,w=fx.clientWidth,h=fx.clientHeight;fx.width=Math.round(w*d);fx.height=Math.round(h*d);fctx.setTransform(d,0,0,d,0,0);pxCache()}
 function pairs(){
  if(mode==='live')return [];
- if(mode==='24h'){const ks=Object.keys(R),ti=ks.reduce((a,k)=>a+HR[k][selH].inn,0)||1,out=[];
-  for(const a of ks)for(const b of ks)if(a!==b)out.push([a,b,HR[a][selH].out*HR[b][selH].inn/ti]);
-  return out.sort((x,y)=>y[2]-x[2]).slice(0,18)}
- const i=IDX[mode];return EST.map(e=>[e[0],e[1],e[3][i]]);
+ const g=stats(),ks=Object.keys(R),ti=ks.reduce((a,k)=>a+g[k].inn,0);if(!ti)return [];
+ const out=[];for(const a of ks)for(const b of ks)if(a!==b&&g[a].out&&g[b].inn)out.push([a,b,g[a].out*g[b].inn/ti]);
+ return out.sort((x,y)=>y[2]-x[2]).slice(0,20);
 }
 function spawn(a,b,r){
- if(parts.length>700||!PXC[a]||!PXC[b])return;
+ if(parts.length>600||!PXC[a]||!PXC[b])return;
  const A=PXC[a],B=PXC[b],d=Math.hypot(B[0]-A[0],B[1]-A[1]);
  parts.push({a,b,r,t:0,dur:(1600+d*5)*(.8+rnd()*.4),bend:.16+rnd()*.16,jit:(rnd()-.5)*8});
 }
-const liveR=u=>Math.min(15,2+Math.sqrt(u/4e6)*12);
+const liveR=u=>Math.min(16,1.6+Math.sqrt(u/1e5)*2.2);
 function frame(ts){
  const dt=Math.min(64,ts-(lastT||ts));lastT=ts;
  const W=fx.clientWidth,H=fx.clientHeight;fctx.clearRect(0,0,W,H);
@@ -325,50 +387,102 @@ function frame(ts){
   const fade=Math.min(1,q.t*8,(1-q.t)*10);
   fctx.globalAlpha=.16*fade;fctx.fillStyle=C.blue;fctx.beginPath();fctx.arc(x,y,q.r*2.1,0,6.283);fctx.fill();
   fctx.globalAlpha=.88*fade;fctx.beginPath();fctx.arc(x,y,q.r,0,6.283);fctx.fill();
-  if(q.t>=1)rings.push({k:q.b,r:q.r,age:0});
+  if(q.t>=1&&q.r>3)rings.push({k:q.b,r:q.r,age:0});
  }
  parts=parts.filter(q=>q.t<1);
  for(const g of rings){g.age+=dt;const P=PXC[g.k];if(!P)continue;fctx.globalAlpha=Math.max(0,.5*(1-g.age/700));fctx.strokeStyle=C.blue;fctx.lineWidth=1.2;fctx.beginPath();fctx.arc(P[0],P[1],g.r+g.age*.03,0,6.283);fctx.stroke()}
  rings=rings.filter(g=>g.age<700);fctx.globalAlpha=1;
  requestAnimationFrame(frame);
 }
+
+/* ---------- detail / figures ---------- */
 function detail(){
- const d=document.getElementById('detail'),g=stats(),i=IDX[mode];
- const k=(selected&&selected.k)||Object.keys(g).sort((a,b)=>g[b].gross-g[a].gross)[0];
- const x=g[k],net=x.inn-x.out;
- let h=`<h3>${esc(R[k][0])}（${CUR[k]}）　取引規模 ${usd(x.gross)}<span class="mock">模擬</span></h3>`;
- h+=`<p>流入 <b class="ok">${usd(x.inn)}</b> ・ 流出 <b class="ng">${usd(x.out)}</b> ・ 差し引き <b class="${net<0?'ng':'ok'}">${net<0?'流出':'流入'} ${usd(Math.abs(net))}</b></p>`;
- if(mode==='24h'){const q=HR[k],ti=q.reduce((a,x)=>a+x.inn,0),to=q.reduce((a,x)=>a+x.out,0),nets=q.map(x=>x.inn-x.out),pi=nets.indexOf(Math.max(...nets)),po=nets.indexOf(Math.min(...nets));h+=`<p>${hl(selH)}台の値 ・ 24時間合計：流入 ${usd(ti)}／流出 ${usd(to)}（差し引き ${ti-to<0?'流出':'流入'} ${usd(Math.abs(ti-to))}）</p><p>流入が最も多かった時刻 ${hl(pi)}台 ・ 流出が最も多かった時刻 ${hl(po)}台${selected?'':' ・ 規模最大の地域を表示中'}</p>`}
- else if(mode==='live')h+=`<p>直近20秒の約定 ${x.n}件（暗号資産の ${CUR[k]} 建て売買）${selected?'':' ・ 規模最大の地域を表示中。円をタップで切替'}</p>`;
- else h+='<p>'+esc(MODES[mode])+'の推定：'+(x.links.length?x.links.map(e=>`${esc(e[2])} ${usd(e[3][i]*1e9)}（異常度 <b class="z ${zc(e[4][i])}">${zl(e[4][i])}</b>）`).join('、'):'該当なし')+'</p>';
+ const d=document.getElementById('detail'),g=stats(),ks=Object.keys(g);
+ if(!ks.some(k=>g[k].gross)){d.innerHTML='<p>'+(mode==='live'?'取引所からの約定を待っています…':'取引所の出来高データを取得しています…')+'</p>';return}
+ const k=(selected&&selected.k)||ks.sort((a,b)=>g[b].gross-g[a].gross)[0],x=g[k],net=x.inn-x.out;
+ let h=`<h3>${esc(R[k][0])}（${CUR[k]}）　取引規模 ${usd(x.gross)}</h3>`;
+ h+=`<p>通貨へ戻す売り（流入） <b class="ok">${usd(x.inn)}</b> ・ 暗号資産の買い（流出） <b class="ng">${usd(x.out)}</b> ・ 差し引き <b class="${net<0?'ng':'ok'}">${net<0?'流出':'流入'} ${usd(Math.abs(net))}</b></p>`;
+ const est=k==='tr'||k==='br'?'買い／売りの内訳は取引所の公表値':'買い／売りの内訳はローソク足からの推定';
+ if(mode==='live'){const now=Date.now(),big=live.filter(t=>t.r===k&&now-t.at<WIN).sort((a,b)=>b.usd-a.usd)[0];
+  h+=`<p>直近60秒の約定 ${x.n}件${big?` ・ 最大 ${usd(big.usd)}（${esc(big.ex)} ${esc(big.coin)}/${CUR[k]} の${big.side==='buy'?'買い':'売り'}）`:''}${selected?'':' ・ 規模最大の地域を表示中。円をタップで切替'}</p>`}
+ else if(mode==='24h'&&HR){const q=HR[k],ti=q.reduce((a,x)=>a+x.inn,0),to=q.reduce((a,x)=>a+x.out,0),gs=q.map(x=>x.inn+x.out),nets=q.map(x=>x.inn-x.out),pk=gs.indexOf(Math.max(...gs)),pi=nets.indexOf(Math.max(...nets)),po=nets.indexOf(Math.min(...nets));
+  h+=`<p>${hl(selH)}台の値 ・ 24時間合計 ${usd(ti+to)}（差し引き ${ti-to<0?'流出':'流入'} ${usd(Math.abs(ti-to))}）・ 取引が最も多かった時刻 ${hl(pk)}台</p><p>流入超が最大 ${hl(pi)}台 ・ 流出超が最大 ${hl(po)}台 ・ ${est}</p>`}
+ else{const r=PD&&PD[k].ratio,m=MK.find(z=>z[0]===k);h+=`<p>${esc(m[3])} ${esc(m[2])} の出来高（BTC）から算出 ・ ${est}${r?` ・ 直近24時間の出来高は過去30日平均の <b>${r.toFixed(2)}倍</b>`:''}</p>`}
  d.innerHTML=h;
 }
 function kpis(){
- const g=stats(),ks=Object.keys(g),tot=ks.reduce((a,k)=>a+g[k].inn,0),nt=k=>g[k].inn-g[k].out;
+ const g=stats(),ks=Object.keys(g),tot=ks.reduce((a,k)=>a+g[k].gross,0),nt=k=>g[k].inn-g[k].out;
+ if(!tot){document.getElementById('kpis').innerHTML='<div class="kpi"><b>—</b><span>データ取得中</span></div>';return}
  const ti=ks.slice().sort((a,b)=>nt(b)-nt(a))[0],to=ks.slice().sort((a,b)=>nt(a)-nt(b))[0];
- const list=[[usd(tot),mode==='live'?'直近20秒の約定総額':MODES[mode]+'の推定移動総額'],[R[ti][0],'最大の流入・'+usd(nt(ti))],[R[to][0],'最大の流出・'+usd(-nt(to))]];
+ const list=[[usd(tot),mode==='live'?'直近60秒の約定総額（実測）':MODES[mode]+'の出来高合計'],[R[ti][0],'最大の流入超・'+usd(nt(ti))],[R[to][0],'最大の流出超・'+usd(-nt(to))]];
  document.getElementById('kpis').innerHTML=list.map(k=>`<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
 }
-function rows(){
- const [i,,unit]=APN[aPeriod];
+
+/* ---------- asset classes from ETF data (Twelve Data, user's own key) ---------- */
+const ETF=[['米国株','SPY'],['日本株','EWJ'],['欧州株','VGK'],['新興国株','EEM'],['米長期債','TLT'],['ハイイールド債','HYG'],['金','GLD'],['原油','USO'],['暗号資産','IBIT']];
+const APL={['1h']:'直近1時間',['1d']:'直近1日',['1w']:'直近1週間',['1m']:'直近1か月'};
+let aPeriod='1d',ED={},EH={},tdKey=LS.get('gfm_td_key')||'',etfBusy=false,etfTimer=null;
+const ETFN='ETF価格・出来高（Twelve Data・9銘柄）';
+const mfv=b=>{const r=b.h-b.l;return r>0?b.c*b.v*(((b.c-b.l)-(b.h-b.c))/r):0};
+async function loadETF(){
+ clearTimeout(etfTimer);
+ if(!tdKey){setSt('etf',ETFN,'wait','APIキー未設定');rows();src();return}
+ if(etfBusy)return;etfBusy=true;
+ let cache={};try{cache=JSON.parse(LS.get('gfm_etf_cache')||'{}')}catch(e){}
+ cache.d=cache.d||{};cache.h=cache.h||{};
+ const now=Date.now(),jobs=[];
+ for(const [,s] of ETF){if(cache.d[s])ED[s]=cache.d[s].bars;if(cache.h[s])EH[s]=cache.h[s].bars;
+  if(!cache.d[s]||now-cache.d[s].ts>6*36e5)jobs.push(['1day',s,130]);if(!cache.h[s]||now-cache.h[s].ts>30*6e4)jobs.push(['1h',s,48])}
+ if(Object.keys(ED).length)setSt('etf',ETFN,'ok',jobs.length?'更新中':'');
+ rows();src();
+ for(let i=0;i<jobs.length;i++){const [iv,s,n]=jobs[i];
+  try{const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=${s}&interval=${iv}&outputsize=${n}&apikey=${encodeURIComponent(tdKey)}`);
+   if(j.status!=='ok')throw new Error(j.message||'取得失敗');
+   const bars=(j.values||[]).map(v=>({t:v.datetime,o:+v.open,h:+v.high,l:+v.low,c:+v.close,v:+v.volume})).reverse();
+   const box=iv==='1day'?'d':'h';(box==='d'?ED:EH)[s]=bars;cache[box][s]={ts:Date.now(),bars};LS.set('gfm_etf_cache',JSON.stringify(cache));
+   setSt('etf',ETFN,'ok',i<jobs.length-1?`更新中 ${i+1}/${jobs.length}`:'');rows();src();
+  }catch(e){const m=msg(e);setSt('etf',ETFN,'ng',m.slice(0,80));src();if(/api ?key|apikey|invalid/i.test(m)){rows(m);break}}
+  if(i<jobs.length-1)await sleep(8000);
+ }
+ etfBusy=false;etfTimer=setTimeout(loadETF,10*6e4);
+}
+function aSeries(s){
+ const d=ED[s]||[],h=EH[s]||[];
+ if(aPeriod==='1h')return {vals:h.slice(-7).map(mfv),tot:h.length?mfv(h[h.length-1]):null,hist:h.map(mfv),win:1,unit:'1時間足'};
+ if(aPeriod==='1d'){const last=h.length?h[h.length-1].t.slice(0,10):'';return {vals:h.filter(b=>b.t.slice(0,10)===last).map(mfv),tot:d.length?mfv(d[d.length-1]):null,hist:d.map(mfv),win:1,unit:'1時間足'}}
+ const n=aPeriod==='1w'?5:21,dv=d.map(mfv);return {vals:dv.slice(-n),tot:dv.length>=n?dv.slice(-n).reduce((a,b)=>a+b,0):null,hist:dv,win:n,unit:'日足'};
+}
+function zOf(hist,win,tot){
+ if(tot==null)return null;const sums=[];for(let i=win;i<hist.length-win+1;i++){let s=0;for(let j=i-win;j<i;j++)s+=hist[j];sums.push(s)}
+ if(sums.length<10)return null;const m=sums.reduce((a,b)=>a+b,0)/sums.length,sd=Math.sqrt(sums.reduce((a,b)=>a+(b-m)**2,0)/sums.length);return sd?(tot-m)/sd:null;
+}
+function rows(err){
  document.getElementById('tbl-title').textContent='資産クラス別の資金流出入（'+APL[aPeriod]+'・推定）';
- document.getElementById('asum').textContent='折れ線＝期間中の累積の流出入（'+unit+'の集計）。右端が期間の合計。';
- document.getElementById('rows').innerHTML='<div class="row rowh"><span>資産</span><span>累積の推移</span><span class="v">合計</span><span class="z n">異常度</span></div>'+AC.map((r,a)=>{const tot=r[1][i],z=r[2][i];return `<div class="row"><span>${esc(r[0])}</span>${spark(ACS[a][aPeriod],tot)}<span class="v ${tot<0?'ng':'ok'}">${usd(tot*1e9)}</span><span class="z ${zc(z)}">${zl(z)}</span></div>`}).join('');
+ const box=document.getElementById('rows'),sum=document.getElementById('asum');
+ document.getElementById('keybox').hidden=!!tdKey&&!err;document.getElementById('keynote').hidden=!tdKey;
+ if(err){box.innerHTML='';sum.textContent='APIキーが使えませんでした：'+err;return}
+ if(!tdKey){box.innerHTML='';sum.textContent='';return}
+ if(!Object.keys(ED).length){box.innerHTML='<p class="empty">ETFのデータを取得しています…（無料枠の回数制限に合わせて8秒おきに取得するため、すべてそろうまで約2〜3分かかります）</p>';sum.textContent='';return}
+ sum.textContent='折れ線＝期間中の累積の流出入（'+aSeries(ETF[0][1]).unit+'）。右端が期間の合計。';
+ box.innerHTML='<div class="row rowh"><span>資産</span><span>累積の推移</span><span class="v">合計</span><span class="z n">異常度</span></div>'+ETF.map(([nm,s])=>{const a=aSeries(s),z=zOf(a.hist,a.win,a.tot);
+  return `<div class="row"><span>${esc(nm)}<small class="tk">${esc(s)}</small></span>${a.vals.length>1?spark(a.vals,a.tot||0):'<span class="note">—</span>'}<span class="v ${(a.tot||0)<0?'ng':'ok'}">${a.tot==null?'—':usd(a.tot)}</span><span class="z ${zc(z)}">${zl(z)}</span></div>`}).join('');
 }
 function spark(q,tot){
  let c=0;const cum=q.map(v=>c+=v),lo=Math.min(0,...cum),hi=Math.max(0,...cum),rg=hi-lo||1,n=cum.length;
  const y=v=>(2+(hi-v)/rg*20).toFixed(1),x=i=>(i/(n-1)*100).toFixed(2),pts=cum.map((v,i)=>x(i)+','+y(v)).join(' '),col=tot<0?'var(--red)':'var(--blue)';
  return `<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="100" y1="${y(0)}" y2="${y(0)}" stroke="var(--coast)" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/><polygon points="0,${y(0)} ${pts} 100,${y(0)}" fill="${col}" opacity=".15"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
-const RORD=Object.keys(R).sort((a,b)=>W8[b]-W8[a]);
+
+/* ---------- 24h heatmap ---------- */
 function heat(){
  const svg=document.getElementById('heat');if(mode!=='24h')return;
  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ if(!HR){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">1時間足のデータを取得しています…</text>`;return}
+ const tot=k=>HR[k].reduce((a,x)=>a+x.inn+x.out,0),RORD=Object.keys(R).sort((a,b)=>tot(b)-tot(a));
  const L=W<520?66:84,T=4,B=18,cw=(W-L-4)/24,rh=(H-T-B)/RORD.length;
- let mx=1;for(const k of RORD)for(const x of HR[k])mx=Math.max(mx,Math.abs(x.inn-x.out));
  let h='';
- RORD.forEach((k,r)=>{const y=T+r*rh;h+=`<text x="${L-6}" y="${(y+rh/2+4).toFixed(1)}" text-anchor="end">${esc(R[k][0])}</text>`;
-  HR[k].forEach((x,i)=>{const net=x.inn-x.out,a=Math.min(1,Math.abs(net)/mx);h+=`<rect class="c" data-k="${k}" data-i="${i}" x="${(L+i*cw).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,cw-1.5).toFixed(1)}" height="${Math.max(1,rh-1.5).toFixed(1)}" rx="2" fill="${net<0?C.red:C.blue}" fill-opacity="${(.06+a*.88).toFixed(2)}"><title>${esc(R[k][0])} ${hl(i)}台 ${net<0?'流出':'流入'} ${usd(Math.abs(net))}</title></rect>`})});
+ RORD.forEach((k,r)=>{const y=T+r*rh,mx=Math.max(1,...HR[k].map(x=>Math.abs(x.inn-x.out)));h+=`<text x="${L-6}" y="${(y+rh/2+4).toFixed(1)}" text-anchor="end">${esc(R[k][0])}</text>`;
+  HR[k].forEach((x,i)=>{const net=x.inn-x.out,a=Math.min(1,Math.abs(net)/mx);h+=`<rect class="c" data-k="${k}" data-i="${i}" x="${(L+i*cw).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,cw-1.5).toFixed(1)}" height="${Math.max(1,rh-1.5).toFixed(1)}" rx="2" fill="${net<0?C.red:C.blue}" fill-opacity="${x.n?(.06+a*.88).toFixed(2):0}"><title>${esc(R[k][0])} ${hl(i)}台 取引 ${usd(x.inn+x.out)} ・ ${net<0?'流出超':'流入超'} ${usd(Math.abs(net))}</title></rect>`})});
  const step=W<520?6:3;for(let i=0;i<24;i+=step)h+=`<text x="${(L+i*cw+cw/2).toFixed(1)}" y="${H-4}" text-anchor="middle">${hl(i)}</text>`;
  h+=`<rect x="${(L+selH*cw-1.5).toFixed(1)}" y="${T-2}" width="${(cw+1.5).toFixed(1)}" height="${(RORD.length*rh+2).toFixed(1)}" fill="none" stroke="${C.ink}" stroke-width="1.6" rx="3" pointer-events="none"/>`;
  if(selected&&selected.k){const r=RORD.indexOf(selected.k);h+=`<rect x="${L-2}" y="${(T+r*rh-1).toFixed(1)}" width="${(24*cw+2).toFixed(1)}" height="${(rh+.5).toFixed(1)}" fill="none" stroke="${C.ink}" stroke-opacity=".55" stroke-dasharray="3 2" rx="3" pointer-events="none"/>`}
@@ -379,7 +493,6 @@ function setHour(i){
  const ago=23-selH;document.getElementById('hlabel').textContent=hl(selH)+'〜'+hl(selH).slice(0,2)+':59（'+(ago?ago+'時間前':'現在の時間帯')+'）';
  draw(false);detail();heat();
 }
-
 
 /* ---------- live news (real data) ---------- */
 const KIND={media:['報道機関','k-media'],person:['個人','k-person'],comm:['コミュニティ','k-comm']};
@@ -464,10 +577,12 @@ function renderNews(){
  freshIds.clear();firstLoad=false;
 }
 function src(){
- const real=Object.values(S).map(s=>`<tr><td>${esc(s.name)}</td><td class="${s.state}">${s.state==='ok'?'正常 '+esc(hm(s.last)):s.state==='ng'?'エラー（'+esc(s.err)+'）':'接続中…'}</td></tr>`).join('');
- const trRow=`<tr><td>日本語への自動翻訳（Google 翻訳）</td><td class="${TR.state}">${TR.state==='ok'?'正常 '+esc(hm(TR.last)):TR.state==='ng'?'エラー（'+esc(TR.err)+'）':'待機中'}</td></tr>`;
- const mock=['暗号資産取引所の約定（予定）','ETF価格・出来高（予定）'].map(n=>`<tr><td>${esc(n)}</td><td class="wait">未接続（模擬表示）</td></tr>`).join('');
- document.getElementById('src').innerHTML=real+trRow+mock;
+ const row=(name,state,last,err)=>`<tr><td>${esc(name)}</td><td class="${state}">${state==='ok'?'正常 '+esc(hm(last))+(err?'<br><small>'+esc(err)+'</small>':''):state==='ng'?'エラー（'+esc(err)+'）':(err?esc(err):'接続中…')}</td></tr>`;
+ const order=['coinbase','kraken','bitstamp','bitflyer','upbit','binance','ch','cd','fx','etf'];
+ const mk=order.filter(k=>ST[k]).map(k=>row(ST[k].name,ST[k].state,ST[k].last,ST[k].err)).join('');
+ const nw=Object.values(S).map(s=>row(s.name,s.state,s.last,s.err)).join('');
+ const tr=row('日本語への自動翻訳（Google 翻訳）',TR.state,TR.last,TR.err);
+ document.getElementById('src').innerHTML='<tr><th colspan="2">市場データ</th></tr>'+mk+'<tr><th colspan="2">ニュース</th></tr>'+nw+tr;
 }
 
 function setMode(m){
@@ -475,7 +590,7 @@ function setMode(m){
  const tl=m==='24h';document.getElementById('timeline').hidden=!tl;document.getElementById('kpis').hidden=tl;document.querySelector('.under').classList.toggle('solo',tl);
  if(!tl&&playT){clearInterval(playT);playT=null;updPlay()}
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',String(b.dataset.m===m));
- draw(true);kpis();rows();detail();
+ draw(true);kpis();detail();
  if(tl)setHour(selH);
 }
 for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setMode(b.dataset.m));
@@ -490,18 +605,27 @@ const updPlay=()=>{document.getElementById('play').textContent=playT?'停止':'�
 document.getElementById('hour').addEventListener('input',e=>setHour(+e.target.value));
 document.getElementById('play').addEventListener('click',()=>{if(playT){clearInterval(playT);playT=null}else{if(selH>=23)setHour(0);playT=setInterval(()=>{if(selH>=23){clearInterval(playT);playT=null;updPlay();return}setHour(selH+1)},900)}updPlay()});
 document.getElementById('heat').addEventListener('click',e=>{const t=e.target.closest('rect.c');if(!t)return;selected={kind:'node',k:t.dataset.k};setHour(+t.dataset.i)});
+document.getElementById('keyform').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('tdkey').value.trim();if(!v)return;tdKey=v;LS.set('gfm_td_key',v);document.getElementById('tdkey').value='';loadETF()});
+document.getElementById('keyreset').addEventListener('click',()=>{tdKey='';LS.del('gfm_td_key');LS.del('gfm_etf_cache');ED={};EH={};loadETF()});
+let tickN=0;
 const tick=()=>{
- document.getElementById('clock').textContent=hm(new Date());
- const now=Date.now();live=live.filter(t=>now-t.at<20000);
- const n=2+Math.floor(rnd()*4);for(let k=0;k<n;k++){const t=newTrade();live.push(t);if(mode==='live'&&!RM.matches)setTimeout(()=>spawn(t.from,t.to,liveR(t.usd)),rnd()*1900)}
- if(selected&&selected.kind==='live'&&!live.includes(selected.t))selected=null;
- if(mode==='live'){draw(false);kpis();detail()}
+ document.getElementById('clock').textContent=hm(Date.now());
+ aggregate();tickN++;
+ if(mode==='live'&&tickN%2===0){draw(false);kpis();detail()}
+ if(tickN%5===0){
+  const now=Date.now();for(const f of WSF)if(ST[f.id]&&ST[f.id].state==='ok'&&f.lastMsg&&now-f.lastMsg>180000)setSt(f.id,f.name,'wait','3分以上約定なし（接続は維持）');
+  src();
+ }
 };
-readColors();makeData();
-for(let k=0;k<10;k++)live.push(newTrade());
-setMode('live');src();
-setInterval(tick,2000);
+readColors();
+setMode('live');src();rows();
+setInterval(tick,1000);
 fxSize();requestAnimationFrame(frame);
+(async()=>{await loadFX();for(const f of WSF)connect(f);loadCandles('h');loadCandles('d');src()})();
+setInterval(async()=>{await loadFX()},36e5);
+setInterval(()=>loadCandles('h'),5*6e4);
+setInterval(()=>loadCandles('d'),30*6e4);
+loadETF();
 setInterval(()=>{translate().then(src)},2500);
 run('masto');setTimeout(()=>run('hn'),400);setTimeout(()=>run('rss'),800);setTimeout(()=>run('gdelt'),1500);
 const ro=new ResizeObserver(()=>{chart.resize();draw(true);fxSize()});const ro2=new ResizeObserver(()=>heat());ro2.observe(document.getElementById('heat'));ro.observe(document.getElementById('map'));
