@@ -124,6 +124,38 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
 .tk{display:block;font-size:11px;color:var(--mute)}
 .src th{text-align:left;font-size:12px;color:var(--mute);padding:10px 0 4px;border-bottom:1px solid var(--ink)}
 .src small{color:var(--mute);white-space:normal}
+:root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05)}
+.mapbox[hidden],.under[hidden],#rot[hidden]{display:none}
+#rot{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.rhead{display:flex;flex-direction:column;gap:6px}
+#rot h2{margin:2px 0 0}
+#sankey{position:relative;height:clamp(340px,95vw,480px)}
+#sankey svg,#trend svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#trend{position:relative;height:150px}
+#trend.two{height:230px}
+#rot svg text{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}
+#rot svg text.nl{font:600 12px Inter,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+#rot svg text.nv,#rot svg tspan.nv{font:500 11px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+#rot svg text.pt{font:600 12px Inter,system-ui,sans-serif;fill:var(--ink)}
+#rot .lk:hover{fill-opacity:.7}
+#tr .hit{cursor:pointer}
+.rlegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute)}
+.rlegend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#rplay{min-height:36px;font-size:13px;min-width:64px}
+#rlabel{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+.rtab summary{cursor:pointer;font-size:13px;color:var(--mute);padding:4px 0}
+.rtab td:last-child,.rtab th:last-child{text-align:right}
+#rkey[hidden]{display:none}
+.pop{position:absolute;z-index:3;left:10px;top:10px;width:min(370px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgb(0 0 0/.22);padding:10px 14px 12px;font-size:13.5px}
+.pop[hidden]{display:none}
+.pop h3{margin:0 36px 0 0;font-size:17px}.pop h3 small{font-size:13px;color:var(--mute);font-weight:500}
+.pop .x{position:absolute;right:6px;top:6px;min-height:34px;width:34px;padding:0;border-radius:17px;font-size:18px;line-height:1}
+.pop h4{margin:12px 0 2px;font-size:12px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);padding-bottom:3px}
+.pop table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pop td{padding:3px 0;vertical-align:top}.pop td:last-child{text-align:right;padding-left:8px}
+.pop small{color:var(--mute)}.pop .note{margin:2px 0 0}
+@media(max-width:600px){.pop{left:6px;right:6px;top:auto;bottom:6px;width:auto;max-height:78%}}
+@media(min-width:900px){#rot{flex:1;min-height:0;overflow-y:auto}#sankey{flex:1 0 300px;height:auto}}
 @media(max-width:600px){.row{grid-template-columns:6.8em minmax(0,1fr) 4.4em 4.4em;font-size:13px;gap:6px}.kpi b{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.dot,.news li.new a{animation:none}}
 </style>
@@ -133,7 +165,7 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
 <header class="top">
  <div>
   <h1>世界の資金フロー</h1>
-  <p class="sub">投資判断用モニター ・ 暗号資産取引所の約定と出来高、ETF、ニュースの実データ（英語などは日本語に自動翻訳）</p>
+  <p class="sub">投資判断用モニター ・ 暗号資産取引所の約定と出来高、財務省・米財務省の証券売買統計、ETF、ニュースの実データ（英語などは日本語に自動翻訳）</p>
  </div>
  <div class="tabs" role="group" aria-label="期間">
   <button id="m-live" data-m="live" aria-pressed="true">リアルタイム</button>
@@ -142,6 +174,7 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
   <button id="m-1d" data-m="1d" aria-pressed="false">1日</button>
   <button id="m-1w" data-m="1w" aria-pressed="false">1週間</button>
   <button id="m-1m" data-m="1m" aria-pressed="false">1か月</button>
+  <button id="m-rot" data-m="rot" aria-pressed="false">資産の移り変わり</button>
  </div>
  <div class="right"><div class="clock"><span class="dot"></span><span id="clock">--:--:--</span> 更新中</div><button id="fs" type="button">全画面</button></div>
 </header>
@@ -155,7 +188,8 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
    <button id="v-asia" data-v="asia">アジア</button>
    <button id="v-west" data-v="west">欧米</button>
   </div>
-  <div class="legend"><span>粒＝通貨圏から通貨圏への資金（大きさ＝金額、数＝量）</span><span><i style="background:var(--blue)"></i>流入超</span><span><i style="background:var(--red)"></i>流出超</span></div>
+  <div class="legend"><span>粒＝通貨圏から通貨圏への資金（大きさ＝金額、数＝量）</span><span><i style="background:var(--blue)"></i>流入超</span><span><i style="background:var(--red)"></i>流出超</span><span>丸をクリック＝その国の市場データ</span></div>
+  <div class="pop" id="pop" hidden role="dialog" aria-label="国・地域の市場データ"></div>
  </div>
  <div class="timeline" id="timeline" hidden>
   <div class="tlbar"><button id="play" type="button">再生</button><input id="hour" type="range" min="0" max="23" value="23" aria-label="表示する時刻"><span id="hlabel"></span></div>
@@ -166,6 +200,20 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
   <div class="kpis" id="kpis"></div>
   <div class="detail" id="detail" aria-live="polite"></div>
  </div>
+ <section id="rot" hidden aria-label="通貨から資産、資産から別の資産への資金の移り変わり">
+  <div class="rhead">
+   <div class="chips" role="group" aria-label="データの種類" id="rk"><button data-r="crypto" aria-pressed="true">暗号資産（実データ）</button><button data-r="mof" aria-pressed="false">日本の投資家（財務省・週次）</button><button data-r="tic" aria-pressed="false">各国→米国の証券（米財務省・月次）</button><button data-r="etf" aria-pressed="false">資産クラスの乗り換え（推定）</button></div>
+   <div class="chips" role="group" aria-label="集計の長さ" id="rw"></div>
+  </div>
+  <h2 id="rtitle"></h2>
+  <div class="tlbar"><button id="rplay" type="button">再生</button><input id="rslider" type="range" min="0" max="0" value="0" aria-label="表示する期間"><span id="rlabel"></span></div>
+  <div id="sankey"><svg id="sk" role="img" aria-label="資金の出どころから行き先への流れ（帯の太さ＝金額）"></svg></div>
+  <div class="rlegend" id="rleg"></div>
+  <p id="rkey" hidden><button type="button" id="rkeybtn">Twelve Data のAPIキーを登録する</button></p>
+  <div id="trend"><svg id="tr" role="img" aria-label="期間ごとの推移。棒をクリックでその期間を表示"></svg></div>
+  <p class="note" id="rnote"></p>
+  <details class="rtab"><summary>流れを表で見る</summary><table class="src" id="rtable"></table></details>
+ </section>
 </main>
 
 <aside class="side">
@@ -208,6 +256,8 @@ h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
    <p>粒の送り元・送り先の組み合わせは推定です。ある通貨で暗号資産が買われたとき、その時点で別の通貨圏で売られている量に応じて送り先を割り当てています（暗号資産を経由した通貨圏間の資金の動きの目安）。</p>
    <p>24時間推移・1時間〜1か月：各取引所の1時間足・日足の出来高（実データ）です。買い／売りの内訳は、トルコ・ブラジル（Binance）は取引所の公表値、その他はローソク足の値動きからの推定です。日本は bitbank、韓国は Upbit、カナダ・豪州・スイスは Kraken、米国・ユーロ圏・英国は Coinbase の値です。</p>
    <p>米ドル換算は欧州中央銀行の参照レート（Frankfurter）を使っています。株・為替・債券の国際的な資金移動そのものは、リアルタイムでは公開されていないため含まれません。</p>
+   <p>資産の移り変わり：①暗号資産は各取引所の通貨ペア別の出来高（実データ・買い／売りの内訳は一部推定）、②日本の投資家は財務省「対外及び対内証券売買契約等の状況（週次）」、③各国→米国の証券は米財務省 TIC（SLT Table 1・月次）の公式統計です。②③は GitHub Actions が毎日公式サイトから取得してこのサイト内に保存しています。④資産クラスの乗り換えはETFの資金の出入りから按分した推定です。</p>
+   <p>地図の丸をクリックすると、その国・地域の為替、暗号資産の取引、株式ETF、米国の証券の売買（日本は財務省の週次統計も）をまとめて表示します。</p>
    <p>個人の投稿は検証されていない情報を含みます。投資判断の前に必ず一次情報を確認してください。</p>
   </div>
  </section>
@@ -321,7 +371,7 @@ function build(){
  for(const k in R){const h=CH[k]||[],d=CD[k]||[];const d24=h.filter(c=>c.t>now-24*36e5),prev=d.slice(-31,-1);
   const avg=prev.length?prev.reduce((s,c)=>s+c.usd,0)/prev.length:0,v24=d24.reduce((s,c)=>s+c.usd,0);
   PD[k]={['1h']:sum(h.slice(-1)),['1d']:sum(d24),['1w']:sum(d.slice(-7)),['1m']:sum(d.slice(-30)),ratio:avg&&v24?v24/avg:null}}
- if(mode!=='live'){draw(false);kpis();detail();heat()}
+ if(mode!=='live'&&mode!=='rot'){draw(false);kpis();detail();heat()}
 }
 
 /* ---------- per-region totals for the current view ---------- */
@@ -329,7 +379,7 @@ function stats(){
  const g={};for(const k in R)g[k]={gross:0,inn:0,out:0,n:0};
  if(mode==='live'){const now=Date.now();for(const t of live){if(now-t.at>WIN)continue;const x=g[t.r];if(t.side==='buy')x.out+=t.usd;else x.inn+=t.usd;x.n++}}
  else if(mode==='24h'){if(HR)for(const k in R){const x=HR[k][selH];g[k].inn=x.inn;g[k].out=x.out;g[k].n=x.n}}
- else if(PD){for(const k in R){const x=PD[k][mode];g[k].inn=x.inn;g[k].out=x.out;g[k].n=x.n}}
+ else if(PD){for(const k in R){const x=PD[k][mode];if(!x)continue;g[k].inn=x.inn;g[k].out=x.out;g[k].n=x.n}}
  for(const k in g)g[k].gross=g[k].inn+g[k].out;
  return g;
 }
@@ -457,6 +507,7 @@ function zOf(hist,win,tot){
  if(sums.length<10)return null;const m=sums.reduce((a,b)=>a+b,0)/sums.length,sd=Math.sqrt(sums.reduce((a,b)=>a+(b-m)**2,0)/sums.length);return sd?(tot-m)/sd:null;
 }
 function rows(err){
+ if(mode==='rot'&&RV.kind==='etf')setTimeout(rotRender);
  document.getElementById('tbl-title').textContent='資産クラス別の資金流出入（'+APL[aPeriod]+'・推定）';
  const box=document.getElementById('rows'),sum=document.getElementById('asum');
  document.getElementById('keybox').hidden=!!tdKey&&!err;document.getElementById('keynote').hidden=!tdKey;
@@ -578,16 +629,292 @@ function renderNews(){
 }
 function src(){
  const row=(name,state,last,err)=>`<tr><td>${esc(name)}</td><td class="${state}">${state==='ok'?'正常 '+esc(hm(last))+(err?'<br><small>'+esc(err)+'</small>':''):state==='ng'?'エラー（'+esc(err)+'）':(err?esc(err):'接続中…')}</td></tr>`;
- const order=['coinbase','kraken','bitstamp','bitflyer','upbit','binance','ch','cd','fx','etf'];
+ const order=['coinbase','kraken','bitstamp','bitflyer','upbit','binance','ch','cd','fx','fxs','rc','mac','etf'];
  const mk=order.filter(k=>ST[k]).map(k=>row(ST[k].name,ST[k].state,ST[k].last,ST[k].err)).join('');
  const nw=Object.values(S).map(s=>row(s.name,s.state,s.last,s.err)).join('');
  const tr=row('日本語への自動翻訳（Google 翻訳）',TR.state,TR.last,TR.err);
  document.getElementById('src').innerHTML='<tr><th colspan="2">市場データ</th></tr>'+mk+'<tr><th colspan="2">ニュース</th></tr>'+nw+tr;
 }
 
+
+/* ---------- official statistics (data/macro.json, refreshed daily by GitHub Actions) ---------- */
+let MAC=null;
+const MACN='公式統計（財務省 週次・米財務省 TIC 月次）';
+async function loadMacro(){
+ try{MAC=await getJSON('data/macro.json?h='+Math.floor(Date.now()/36e5));
+  const w=MAC.mof&&MAC.mof.weeks.at(-1),t=MAC.tic&&MAC.tic.countries.all.months.at(-1);
+  setSt('mac',MACN,MAC.errors&&MAC.errors.length?'ng':'ok',(w?'財務省 '+w.e+' 週まで':'')+(t?' ・ TIC '+t.m+' まで':'')+(MAC.errors&&MAC.errors.length?' ・ '+MAC.errors.join(' / '):''))}
+ catch(e){setSt('mac',MACN,'ng',msg(e))}
+ src();if(mode==='rot')rotRender();renderPop();
+}
+/* FX history for the country panel */
+let FXS=null;
+async function loadFXS(){
+ try{const d=new Date(Date.now()-40*864e5).toISOString().slice(0,10),j=await getJSON(`https://api.frankfurter.dev/v1/${d}..?base=USD`);
+  const dates=Object.keys(j.rates||{}).sort();if(dates.length<2)throw new Error('データ不足');FXS={dates,rates:j.rates};setSt('fxs','為替レートの推移（Frankfurter・40日）','ok')}
+ catch(e){setSt('fxs','為替レートの推移（Frankfurter・40日）','ng',msg(e))}
+ renderPop();
+}
+
+/* ---------- shared helpers ---------- */
+const SCOL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)'];
+const oku=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e4?s+(a/1e4).toFixed(a>=1e5?1:2)+'兆円':s+Math.round(a).toLocaleString('ja-JP')+'億円'};
+const mUSD=v=>usd(v*1e6);
+const pct=v=>v==null||!isFinite(v)?'—':(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(Math.abs(v)<.1?2:1)+'%';
+const md=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()};
+const ymLabel=m=>{const [y,mo]=m.split('-');return y+'年'+(+mo)+'月'};
+const wkLabel=(s,e)=>s.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/,'$1/$2/$3')+'〜'+e.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1/$2');
+
+/* sankey: fixed columns, band width = amount */
+function drawSankey(svg,model,fmt){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ if(!model||!model.links.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="nv">${esc(model&&model.empty||'データを取得しています…')}</text>`;return}
+ const N={};for(const n of model.nodes)N[n.id]=Object.assign({},n,{vin:0,vout:0,ins:[],outs:[]});
+ const links=model.links.filter(l=>l.v>0&&N[l.s]&&N[l.t]).map(l=>Object.assign({},l));
+ for(const l of links){N[l.s].vout+=l.v;N[l.t].vin+=l.v;N[l.s].outs.push(l);N[l.t].ins.push(l)}
+ const nodes=Object.values(N).filter(n=>n.vin||n.vout);for(const n of nodes)n.v=Math.max(n.vin,n.vout);
+ const ncol=Math.max(...nodes.map(n=>n.col))+1,cols=Array.from({length:ncol},(_,c)=>nodes.filter(n=>n.col===c).sort((a,b)=>(b.top?1:0)-(a.top?1:0)||b.v-a.v));
+ const narrow=W<560,NW=10,T=8,B=8,tw=t=>[...t].reduce((a,c)=>a+(c.charCodeAt(0)>255?12.2:6.8),0);
+ const lab=n=>narrow?n.name:n.name+' '+fmt(n.v),cmax=Math.max(...nodes.map(n=>n.col));
+ const LW=Math.min(W*.34,Math.max(56,...nodes.filter(n=>n.col===0).map(n=>tw(lab(n))+12))),RW=Math.min(W*.34,Math.max(56,...nodes.filter(n=>n.col===cmax&&cmax>0).map(n=>tw(lab(n))+12)));
+ const gapFor=c=>Math.min(narrow?8:12,(H-T-B)*.3/Math.max(1,c.length-1));
+ const k=Math.min(...cols.filter(c=>c.length).map(c=>(H-T-B-gapFor(c)*(c.length-1))/c.reduce((s,n)=>s+n.v,0)));
+ const xs=c=>ncol===1?LW:LW+c*(W-LW-RW-NW)/(ncol-1);
+ cols.forEach((c,ci)=>{const g=gapFor(c),used=c.reduce((s,n)=>s+Math.max(1.5,n.v*k),0)+g*(c.length-1);let y=T+Math.max(0,(H-T-B-used)/2);for(const n of c){n.x=xs(ci);n.y=y;n.h=Math.max(1.5,n.v*k);y+=n.h+g}});
+ for(const n of nodes){n.outs.sort((a,b)=>N[a.t].y-N[b.t].y);n.ins.sort((a,b)=>N[a.s].y-N[b.s].y);let o=0;for(const l of n.outs){l.sy=n.y+o;o+=l.v*k}o=0;for(const l of n.ins){l.ty=n.y+o;o+=l.v*k}}
+ let h='';
+ for(const l of links.sort((a,b)=>b.v-a.v)){const s=N[l.s],t=N[l.t],w=Math.max(.8,l.v*k),x0=s.x+NW,x1=t.x,xm=(x0+x1)/2,f=v=>v.toFixed(1);
+  h+=`<path class="lk" d="M${f(x0)},${f(l.sy)}C${f(xm)},${f(l.sy)} ${f(xm)},${f(l.ty)} ${f(x1)},${f(l.ty)}L${f(x1)},${f(l.ty+w)}C${f(xm)},${f(l.ty+w)} ${f(xm)},${f(l.sy+w)} ${f(x0)},${f(l.sy+w)}Z" fill="${l.color||t.color||s.color}" fill-opacity="${l.est?.2:.42}"${l.est?` stroke="${l.color||t.color}" stroke-opacity=".6" stroke-dasharray="3 3" stroke-width=".8"`:''}><title>${esc(s.name)} → ${esc(t.name)}：${esc(fmt(l.v))}${l.est?'（推定の乗り換え）':''}</title></path>`}
+ for(const n of nodes){const first=n.col===0,cy=n.y+n.h/2;
+  h+=`<rect x="${n.x.toFixed(1)}" y="${n.y.toFixed(1)}" width="${NW}" height="${n.h.toFixed(1)}" rx="2" fill="${n.color}"><title>${esc(n.name)}：${esc(fmt(n.v))}</title></rect>`;
+  if(n.h<5&&cols[n.col].length>6)continue;
+  const tx=first?n.x-6:n.x+NW+6,anc=first?'end':'start',two=n.h>=26&&!narrow||n.h>=30;
+  h+=`<text class="nl" x="${tx.toFixed(1)}" y="${(two?cy-2:cy+4).toFixed(1)}" text-anchor="${anc}">${esc(n.name)}${two||narrow?'':' <tspan class="nv">'+esc(fmt(n.v))+'</tspan>'}</text>`;
+  if(two)h+=`<text class="nv" x="${tx.toFixed(1)}" y="${(cy+12).toFixed(1)}" text-anchor="${anc}">${esc(fmt(n.v))}</text>`}
+ svg.innerHTML=h;
+}
+/* trend: small multiples of diverging stacked bars, one panel per group */
+function drawTrend(svg,panels,sel,labels,fmt){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H||!panels||!panels.length||!labels.length){if(svg)svg.innerHTML='';return}
+ const narrow=W<560,L=narrow?54:68,R=6,XB=16,TT=14,n=labels.length,ph=(H-XB)/panels.length,bw=(W-L-R)/n;
+ let h='';
+ panels.forEach((p,pi)=>{const y0=pi*ph+TT,hh=ph-TT-6;
+  const pos=labels.map((_,i)=>p.series.reduce((s,x)=>s+Math.max(0,x.vals[i]||0),0)),neg=labels.map((_,i)=>p.series.reduce((s,x)=>s+Math.max(0,-(x.vals[i]||0)),0));
+  const mp=Math.max(...pos),mn=Math.max(...neg),tot=mp+mn||1,zy=y0+hh*mp/tot,sc=hh/tot;
+  h+=`<text x="0" y="${(pi*ph+10).toFixed(1)}" class="pt">${esc(p.title)}</text>`;
+  h+=`<line x1="${L}" x2="${W-R}" y1="${zy.toFixed(1)}" y2="${zy.toFixed(1)}" stroke="var(--coast)"/>`;
+  if(mp)h+=`<text x="${L-4}" y="${(y0+8).toFixed(1)}" text-anchor="end">+${esc(fmt(mp))}</text>`;
+  if(mn)h+=`<text x="${L-4}" y="${(y0+hh).toFixed(1)}" text-anchor="end">${esc(fmt(-mn))}</text>`;
+  for(let i=0;i<n;i++){let up=zy,dn=zy;const x=L+i*bw+Math.min(1,bw*.15),w=Math.max(1,bw-Math.min(2,bw*.3));
+   for(const s of p.series){const v=s.vals[i]||0,hgt=Math.abs(v)*sc;if(hgt<.3)continue;
+    if(v>0){up-=hgt;h+=`<rect x="${x.toFixed(1)}" y="${up.toFixed(1)}" width="${w.toFixed(1)}" height="${hgt.toFixed(1)}" fill="${s.color}"/>`}
+    else{h+=`<rect x="${x.toFixed(1)}" y="${dn.toFixed(1)}" width="${w.toFixed(1)}" height="${hgt.toFixed(1)}" fill="${s.color}"/>`;dn+=hgt}}}
+ });
+ const sw=sel.length>1?sel[1]-sel[0]+1:1,sx=L+sel[0]*bw;
+ h+=`<rect x="${(sx-1).toFixed(1)}" y="1" width="${(sw*bw+2).toFixed(1)}" height="${(H-XB-2).toFixed(1)}" fill="var(--ink)" fill-opacity=".06" stroke="var(--ink)" stroke-width="1.4" rx="3" pointer-events="none"/>`;
+ const step=Math.max(1,Math.ceil(n/(narrow?4:7)));for(let i=0;i<n;i+=step)h+=`<text x="${(L+i*bw+bw/2).toFixed(1)}" y="${H-3}" text-anchor="middle">${esc(labels[i])}</text>`;
+ for(let i=0;i<n;i++){const tip=panels.map(p=>p.title+'：'+p.series.map(s=>s.name+' '+fmt(s.vals[i]||0)).join('、')).join('\n');
+  h+=`<rect class="hit" data-i="${i}" x="${(L+i*bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H-XB}" fill="transparent"><title>${esc(labels[i])}\n${esc(tip)}</title></rect>`}
+ svg.innerHTML=h;
+}
+/* estimated rotation from per-asset net flows: outflows matched pro-rata to inflows, the rest to/from cash */
+function rotate(nets,cashIn,cashOut){
+ const P=nets.filter(x=>x.v>0).reduce((s,x)=>s+x.v,0),Nn=nets.filter(x=>x.v<0).reduce((s,x)=>s-x.v,0),m=Math.min(P,Nn),links=[];
+ for(const a of nets)if(a.v<0)for(const b of nets)if(b.v>0)links.push({s:'o:'+a.id,t:'i:'+b.id,v:(-a.v/Nn)*(b.v/P)*m,est:true,color:b.color});
+ for(const b of nets)if(b.v>0&&P>m)links.push({s:cashIn,t:'i:'+b.id,v:b.v/P*(P-m),color:b.color});
+ for(const a of nets)if(a.v<0&&Nn>m)links.push({s:'o:'+a.id,t:cashOut,v:-a.v/Nn*(Nn-m),color:a.color});
+ return links;
+}
+
+/* ---------- ① crypto: currency → coin → coin, from exchange candles ---------- */
+const FIATN={USD:'米ドル',EUR:'ユーロ',GBP:'英ポンド',JPY:'円',KRW:'ウォン',CAD:'カナダドル',AUD:'豪ドル',CHF:'スイスフラン',TRY:'トルコリラ',BRL:'レアル'};
+const COIN={BTC:['ビットコイン',SCOL[0]],ETH:['イーサリアム',SCOL[1]],USDT:['USDT（ドル連動）',SCOL[2]]};
+const RC=[['cb','BTC-USD','BTC','USD'],['cb','ETH-USD','ETH','USD'],['cb','USDT-USD','USDT','USD'],['cb','BTC-EUR','BTC','EUR'],['cb','ETH-EUR','ETH','EUR'],['cb','USDT-EUR','USDT','EUR'],['cb','BTC-GBP','BTC','GBP'],['cb','ETH-GBP','ETH','GBP'],
+ ['bb','btc_jpy','BTC','JPY'],['bb','eth_jpy','ETH','JPY'],['up','KRW-BTC','BTC','KRW'],['up','KRW-ETH','ETH','KRW'],['up','KRW-USDT','USDT','KRW'],['kr','XBTCAD','BTC','CAD'],['kr','XBTAUD','BTC','AUD'],['kr','XBTCHF','BTC','CHF'],
+ ['bn','BTCTRY','BTC','TRY'],['bn','ETHTRY','ETH','TRY'],['bn','USDTTRY','USDT','TRY'],['bn','BTCBRL','BTC','BRL'],['bn','ETHBRL','ETH','BRL'],['bn','USDTBRL','USDT','BRL'],['bn','BTCUSDT','BTC','USDT'],['bn','ETHUSDT','ETH','USDT'],['bn','ETHBTC','ETH','BTC']];
+const RCD={h:null,d:null},RCT={h:0,d:0},RCB={};
+async function loadRC(g){
+ if(RCB[g])return;if(!FX){setTimeout(()=>loadRC(g),1500);return}if(RCD[g]&&Date.now()-RCT[g]<(g==='h'?5:30)*6e4)return;RCB[g]=true;
+ const n=g==='h'?24:30,now=new Date(),base=g==='h'?hourDate(0).getTime():Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-29*864e5,fail=[];
+ const raw=await Promise.all(RC.map(async r=>{try{return await CF[r[0]](r[1],g)}catch(e){fail.push(r[1]);return null}}));
+ const btc=raw[RC.findIndex(r=>r[1]==='BTCUSDT')],btcPx=btc&&btc.length?btc.slice().sort((a,b)=>a.t-b.t).at(-1).c:null;
+ RCD[g]=RC.map((r,pi)=>{const a=raw[pi];if(!a)return null;const out=Array.from({length:n},()=>({v:0,f:.5,c:0}));
+  for(const c of a){const i=Math.floor((c.t+(g==='d'?432e5:0)-base)/(g==='h'?36e5:864e5));if(i<0||i>=n)continue;
+   const u=r[3]==='USDT'?c.vol:r[3]==='BTC'?(btcPx?c.vol*btcPx:0):toUSD(c.vol,r[3]);if(!(u>0))continue;
+   const f=c.buy!=null?c.buy:clvFrac(c.o,c.h,c.l,c.c),x=out[i];x.f=(x.f*x.v+f*u)/(x.v+u);x.v+=u;x.c++}
+  return out});
+ RCT[g]=Date.now();RCB[g]=false;
+ setSt('rc','暗号資産の通貨ペア（'+RC.length+'ペアの'+(g==='h'?'1時間足':'日足')+'）',RCD[g].some(Boolean)?'ok':'ng',fail.length?'一部失敗：'+fail.join('、'):'');src();
+ if(mode==='rot'&&RV.kind==='crypto')rotRender();
+}
+function cryptoModel(g,i){
+ const d=RCD[g];if(!d)return null;const L={},add=(s,t,v,color)=>{const k=s+'>'+t;(L[k]||(L[k]={s,t,v:0,color})).v+=v};
+ RC.forEach((r,pi)=>{const x=d[pi]&&d[pi][i];if(!x||!x.v)return;const net=x.v*(2*x.f-1),b=r[2],q=r[3];
+  if(FIATN[q]){if(net>0)add('f:'+q,'a:'+b,net,COIN[b][1]);else add('a:'+b,'r:'+q,-net,COIN[b][1])}
+  else{if(net>0)add('a:'+q,'b:'+b,net,COIN[b][1]);else add('a:'+b,'b:'+q,-net,COIN[q][1])}});
+ const nodes=[];for(const c in FIATN){nodes.push({id:'f:'+c,name:FIATN[c],col:0,color:'var(--mute)'});nodes.push({id:'r:'+c,name:FIATN[c]+'へ換金',col:2,color:'var(--mute)'})}
+ for(const c in COIN){nodes.push({id:'a:'+c,name:COIN[c][0],col:1,color:COIN[c][1]});nodes.push({id:'b:'+c,name:COIN[c][0]+'へ',col:2,color:COIN[c][1]})}
+ return {nodes,links:Object.values(L),empty:'この時間帯の約定データがありません'};
+}
+function cryptoTrend(g){
+ const d=RCD[g];if(!d||!d.some(Boolean))return null;const n=d.find(Boolean).length,ser={};for(const c in COIN)ser[c]=new Array(n).fill(0);
+ RC.forEach((r,pi)=>{const a=d[pi];if(!a)return;const b=r[2],q=r[3];a.forEach((x,i)=>{const net=x.v*(2*x.f-1);ser[b][i]+=net;if(COIN[q])ser[q][i]-=net})});
+ return [{title:'各暗号資産への資金の差し引き（買い越し＝上・売り越し＝下）',series:Object.keys(COIN).map(c=>({name:COIN[c][0],color:COIN[c][1],vals:ser[c]}))}];
+}
+
+/* ---------- ② Japan MOF weekly ---------- */
+const mofW=()=>MAC&&MAC.mof?MAC.mof.weeks.slice(-65):null;
+const MOFA=[['eq','株式',SCOL[0]],['lt','中長期債',SCOL[1]],['st','短期債',SCOL[2]]];
+function mofModel(i,w){
+ const W=mofW();if(!W)return null;const sl=W.slice(Math.max(0,i-w+1),i+1),links=[];
+ const nodes=[{id:'yen',name:'円（日本の投資家）',col:0,color:'var(--mute)',top:1},{id:'fx',name:'外貨（海外投資家）',col:0,color:'var(--mute)'},{id:'yenB',name:'円へ戻す',col:2,color:'var(--mute)',top:1},{id:'fxB',name:'外貨へ戻す',col:2,color:'var(--mute)'}];
+ for(const [k,nm,col] of MOFA){const o=sl.reduce((s,x)=>s+x.o[k][2],0),inn=sl.reduce((s,x)=>s+x.i[k][2],0);
+  nodes.push({id:'o'+k,name:'海外の'+nm,col:1,color:col},{id:'i'+k,name:'日本の'+nm,col:1,color:col});
+  if(o>0)links.push({s:'yen',t:'o'+k,v:o,color:col});else if(o<0)links.push({s:'o'+k,t:'yenB',v:-o,color:col});
+  if(inn>0)links.push({s:'fx',t:'i'+k,v:inn,color:col});else if(inn<0)links.push({s:'i'+k,t:'fxB',v:-inn,color:col})}
+ return {nodes,links,empty:'この期間の売買はほぼ均衡しています'};
+}
+function mofTrend(){
+ const W=mofW();if(!W)return null;
+ return [{title:'日本の投資家による海外証券の売買（買い越し＝上）',series:MOFA.map(([k,nm,c])=>({name:'海外の'+nm,color:c,vals:W.map(x=>x.o[k][2])}))},
+  {title:'海外投資家による日本の証券の売買（買い越し＝上）',series:MOFA.map(([k,nm,c])=>({name:'日本の'+nm,color:c,vals:W.map(x=>x.i[k][2])}))}];
+}
+
+/* ---------- ③ US TIC monthly ---------- */
+const TICA=[['t','米国債',SCOL[0]],['a','政府機関債',SCOL[1]],['c','社債',SCOL[2]],['e','米国株',SCOL[3]]];
+function ticModel(i,w){
+ const C=MAC&&MAC.tic&&MAC.tic.countries;if(!C)return null;const all=C.all.months,ms=all.slice(Math.max(0,i-w+1),i+1).map(x=>x.m);
+ const sumC=c=>{const o={t:0,a:0,c:0,e:0};for(const x of (C[c]||{months:[]}).months)if(ms.includes(x.m))for(const k in o)o[k]+=x[k];return o};
+ const cs=Object.keys(C).filter(c=>c!=='all').map(c=>({c,v:sumC(c)})).map(x=>Object.assign(x,{g:Object.values(x.v).reduce((s,v)=>s+Math.abs(v),0)})).sort((a,b)=>b.g-a.g);
+ const top=cs.slice(0,narrowNow()?7:10),tot=sumC('all'),rest={t:tot.t,a:tot.a,c:tot.c,e:tot.e};for(const x of top)for(const k in rest)rest[k]-=x.v[k];
+ const nodes=TICA.map(([k,nm,col])=>({id:'u'+k,name:nm,col:1,color:col})),links=[];
+ const put=(id,name,v)=>{nodes.push({id:'b'+id,name,col:0,color:'var(--mute)'},{id:'s'+id,name:name+'へ',col:2,color:'var(--mute)'});for(const [k,,col] of TICA){if(v[k]>0)links.push({s:'b'+id,t:'u'+k,v:v[k],color:col});else if(v[k]<0)links.push({s:'u'+k,t:'s'+id,v:-v[k],color:col})}};
+ for(const x of top)put(x.c,C[x.c].name,x.v);put('rest','その他の国',rest);
+ return {nodes,links,empty:'データがありません'};
+}
+function ticTrend(){
+ const C=MAC&&MAC.tic&&MAC.tic.countries;if(!C)return null;
+ return [{title:'海外全体による米国の証券の売買（買い越し＝上）',series:TICA.map(([k,nm,c])=>({name:nm,color:c,vals:C.all.months.map(x=>x[k])}))}];
+}
+
+/* ---------- ④ asset-class rotation (ETF money flow, estimate) ---------- */
+const EGRP={SPY:0,EWJ:0,VGK:0,EEM:0,TLT:1,HYG:1,GLD:2,USO:2,IBIT:3},EGN=['株式','債券','商品','暗号資産'];
+function etfDates(){const s=ED.SPY||ED[Object.keys(ED)[0]];return s?s.map(b=>b.t):[]}
+function etfModel(i,w){
+ const dates=etfDates();if(!dates.length)return null;const ds=new Set(dates.slice(Math.max(0,i-w+1),i+1));
+ const nets=ETF.filter(([,s])=>ED[s]).map(([nm,s])=>({id:s,name:nm,color:SCOL[EGRP[s]],v:ED[s].filter(b=>ds.has(b.t)).reduce((a,b)=>a+mfv(b),0)}));
+ const nodes=[{id:'cashIn',name:'新規の資金',col:0,color:'var(--mute)',top:1},{id:'cashOut',name:'現金化',col:1,color:'var(--mute)',top:1}];
+ for(const a of nets)nodes.push({id:'o:'+a.id,name:a.name,col:0,color:a.color},{id:'i:'+a.id,name:a.name,col:1,color:a.color});
+ return {nodes,links:rotate(nets,'cashIn','cashOut'),empty:'この期間の資金の出入りはありません'};
+}
+function etfTrend(){
+ const dates=etfDates();if(!dates.length)return null;
+ const ser=EGN.map((nm,gi)=>({name:nm,color:SCOL[gi],vals:dates.map(t=>ETF.filter(([,s])=>EGRP[s]===gi&&ED[s]).reduce((a,[,s])=>{const b=ED[s].find(x=>x.t===t);return a+(b?mfv(b):0)},0))}));
+ return [{title:'資産グループ別の資金の出入り（推定・日次・流入＝上）',series:ser}];
+}
+
+/* ---------- rotation view controller ---------- */
+const narrowNow=()=>document.getElementById('sk').clientWidth<560;
+const RVK={
+ crypto:{title:'通貨 → 暗号資産 → 別の暗号資産・通貨',wins:[['h','1時間ごと（24時間）'],['d','1日ごと（30日）']],fmt:usd,
+  n:w=>RCD[w]&&RCD[w].some(Boolean)?RCD[w].find(Boolean).length:0,labels:w=>{const n=RVK.crypto.n(w);return Array.from({length:n},(_,i)=>w==='h'?hl(i):md(Date.now()-(n-1-i)*864e5))},
+  model:(i,w)=>cryptoModel(w,i),trend:w=>cryptoTrend(w),sel:i=>[i],lab:(i,w)=>w==='h'?hl(i)+'台（'+(23-i?23-i+'時間前':'現在の時間帯')+'）':RVK.crypto.labels(w)[i]+'（世界標準時の1日）',
+  leg:()=>Object.values(COIN).map(c=>[c[0],c[1]]),
+  note:'各取引所の通貨ペア別の出来高（実データ）から、成行の買いと売りの差額を資金の向きとして描いています。BTC/USDT・ETH/USDT・ETH/BTC とトルコリラ・レアル建ては Binance の公表値、その他の取引所の買い／売りの内訳はローソク足の値動きからの推定です。左＝その通貨で買われた資産、右＝別の暗号資産への乗り換えと各通貨への換金。'},
+ mof:{title:'円・外貨 → 証券 → 円・外貨（財務省の公式統計）',wins:[['1','1週間'],['4','4週間'],['13','13週間']],fmt:oku,
+  n:()=>MAC&&MAC.mof?mofW().length:0,labels:()=>mofW().map(x=>{const p=x.e.split('-');return (+p[1])+'/'+(+p[2])}),
+  model:(i,w)=>mofModel(i,+w),trend:()=>mofTrend(),sel:(i,w)=>[Math.max(0,i-w+1),i],lab:(i,w)=>{const W=mofW();return wkLabel(W[Math.max(0,i-w+1)].s,W[i].e)+'（'+w+'週間の合計）'},
+  leg:()=>MOFA.map(a=>[a[1],a[2]]),
+  note:'財務省「対外及び対内証券売買契約等の状況（週次）」の買い越し・売り越し額（実データ、単位 億円）。左の円＝日本の投資家、外貨＝海外投資家。買い越しは資金が証券へ入る帯、売り越しは証券から通貨へ戻る帯として描いています。毎週木曜日に前週分が公表され、このページには翌日までに反映されます。'},
+ tic:{title:'各国 → 米国の証券 → 各国（米財務省 TIC の公式統計）',wins:[['1','1か月'],['3','3か月'],['12','12か月']],fmt:mUSD,
+  n:()=>MAC&&MAC.tic?MAC.tic.countries.all.months.length:0,labels:()=>MAC.tic.countries.all.months.map(x=>x.m.slice(2).replace('-','/')),
+  model:(i,w)=>ticModel(i,+w),trend:()=>ticTrend(),sel:(i,w)=>[Math.max(0,i-w+1),i],lab:(i,w)=>{const M=MAC.tic.countries.all.months;return (w>1?ymLabel(M[Math.max(0,i-w+1)].m)+'〜':'')+ymLabel(M[i].m)+'（'+w+'か月の合計）'},
+  leg:()=>TICA.map(a=>[a[1],a[2]]),
+  note:'米財務省 TIC（SLT Table 1）の国別・証券別の買い越し額（実データ）。左＝その期間に米国の証券を買い越した国・地域、右＝売り越して資金が戻った国・地域。月次で、約6週間遅れて公表されます。ケイマン諸島などは運用会社の所在地で、最終的な投資家の国とは異なることがあります。'},
+ etf:{title:'資産クラス → 別の資産クラス（ETFの資金の出入りからの推定）',wins:[['1','1日'],['5','1週間'],['21','1か月']],fmt:usd,
+  n:()=>etfDates().length,labels:()=>etfDates().map(t=>{const p=t.split('-');return (+p[1])+'/'+(+p[2])}),
+  model:(i,w)=>etfModel(i,+w),trend:()=>etfTrend(),sel:(i,w)=>[Math.max(0,i-w+1),i],lab:(i,w)=>{const d=etfDates();return (w>1?d[Math.max(0,i-w+1)]+'〜':'')+d[i]},
+  leg:()=>EGN.map((n,i)=>[n,SCOL[i]]),
+  note:'代表的なETFの資金の出入り（チャイキン・マネーフロー方式の推定）を使い、同じ期間に流出した資産のお金が流入した資産へ移ったとみなして按分しています（点線の薄い帯＝推定の乗り換え）。流入が流出より多い分は「新規の資金」、少ない分は「現金化」です。個々のお金の実際の移動を示すものではありません。'}
+};
+const RV={kind:'crypto',win:{crypto:'h',mof:'4',tic:'3',etf:'5'},idx:{},play:null};
+function rotOpen(){
+ for(const b of document.querySelectorAll('#rk button'))b.setAttribute('aria-pressed',String(b.dataset.r===RV.kind));
+ const K=RVK[RV.kind];document.getElementById('rw').innerHTML=K.wins.map(([v,l])=>`<button data-w="${v}" aria-pressed="${String(RV.win[RV.kind]===v)}">${esc(l)}</button>`).join('');
+ if(RV.kind==='crypto')loadRC(RV.win.crypto);
+ rotRender();
+}
+function rotRender(){
+ if(mode!=='rot')return;
+ const kd=RV.kind,K=RVK[kd],w=RV.win[kd],n=K.n(w),sl=document.getElementById('rslider'),sk=document.getElementById('sk'),tr=document.getElementById('tr');
+ document.getElementById('rtitle').textContent=K.title;document.getElementById('rnote').textContent=K.note;
+ document.getElementById('rleg').innerHTML=K.leg().map(([nm,c])=>`<span><i style="background:${c}"></i>${esc(nm)}</span>`).join('')+'<span><i style="background:var(--mute)"></i>通貨・現金</span><span>帯の太さ＝金額</span>'+(kd==='etf'?'<span>点線の薄い帯＝推定の乗り換え</span>':'');
+ const keyNeed=kd==='etf'&&!tdKey;
+ document.getElementById('rkey').hidden=!keyNeed;
+ if(keyNeed||!n){const why=keyNeed?'資産クラスの乗り換えには Twelve Data の無料APIキーが必要です（下のボタンから登録）':kd==='crypto'?'取引所のローソク足を取得しています…':kd==='etf'?'ETFのデータを取得しています…（約2〜3分）':'公式統計を読み込んでいます…';
+  drawSankey(sk,{nodes:[],links:[],empty:why},K.fmt);tr.innerHTML='';sl.min=0;sl.max=0;document.getElementById('rlabel').textContent='';document.getElementById('rtable').innerHTML='';return}
+ const wn=kd==='crypto'?1:+w,minI=Math.min(n-1,wn-1);
+ let i=RV.idx[kd+w];if(i==null||i>n-1)i=n-1;if(i<minI)i=minI;RV.idx[kd+w]=i;
+ sl.min=minI;sl.max=n-1;sl.value=i;document.getElementById('rlabel').textContent=K.lab(i,kd==='crypto'?w:+w);
+ const m=K.model(i,w);drawSankey(sk,m,K.fmt);
+ document.getElementById('trend').classList.toggle('two',kd==='mof');
+ drawTrend(tr,K.trend(w),K.sel(i,wn),K.labels(w),K.fmt);
+ const nm={};if(m)for(const x of m.nodes)nm[x.id]=x.name;
+ const rows=m?m.links.filter(l=>l.v>0).sort((a,b)=>b.v-a.v).slice(0,30):[];
+ document.getElementById('rtable').innerHTML='<tbody><tr><th>出どころ</th><th>行き先</th><th style="text-align:right">金額</th></tr>'+rows.map(l=>`<tr><td>${esc(nm[l.s]||l.s)}</td><td>${esc(nm[l.t]||l.t)}${l.est?' <small>（推定）</small>':''}</td><td>${esc(K.fmt(l.v))}</td></tr>`).join('')+'</tbody>';
+}
+function rotSet(i){RV.idx[RV.kind+RV.win[RV.kind]]=i;rotRender()}
+
+/* ---------- country panel: click a circle on the map ---------- */
+const CTYETF={us:'SPY',eu:'VGK',uk:'EWU',jp:'EWJ',kr:'EWY',ca:'EWC',au:'EWA',ch:'EWL',tr:'TUR',br:'EWZ'};
+let popK=null,CE={},ceBusy={};
+try{const c=JSON.parse(LS.get('gfm_cty_cache')||'{}');for(const s in c)if(Date.now()-c[s].ts<6*36e5)CE[s]=c[s].bars}catch(e){}
+async function loadCE(s){
+ if(!tdKey||CE[s]||ED[s]||ceBusy[s])return;ceBusy[s]=true;renderPop();
+ try{const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=${s}&interval=1day&outputsize=30&apikey=${encodeURIComponent(tdKey)}`);if(j.status!=='ok')throw new Error(j.message||'取得失敗');
+  CE[s]=(j.values||[]).map(v=>({t:v.datetime,o:+v.open,h:+v.high,l:+v.low,c:+v.close,v:+v.volume})).reverse();
+  let c={};try{c=JSON.parse(LS.get('gfm_cty_cache')||'{}')}catch(e){}c[s]={ts:Date.now(),bars:CE[s]};LS.set('gfm_cty_cache',JSON.stringify(c))}
+ catch(e){CE[s]={err:msg(e).slice(0,80)}}
+ ceBusy[s]=false;renderPop();
+}
+function openPop(k){popK=k;loadCE(CTYETF[k]);renderPop()}
+function closePop(){popK=null;renderPop()}
+const tdr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+const sgn=v=>v<0?'ng':'ok';
+function renderPop(){
+ const el=document.getElementById('pop');if(!el)return;if(!popK||mode==='rot'){el.hidden=true;return}
+ const k=popK,cur=CUR[k];let h=`<button class="x" type="button" id="popx" aria-label="閉じる">×</button><h3>${esc(R[k][0])}<small>（${cur}）</small></h3>`;
+ h+='<h4>為替（対米ドル）</h4>';
+ if(FXS){const d=FXS.dates,last=FXS.rates[d.at(-1)],prev=FXS.rates[d.at(-2)],first=FXS.rates[d.find(x=>x>=new Date(Date.now()-31*864e5).toISOString().slice(0,10))||d[0]];
+  const row=c=>{const r=last[c],c1=r/prev[c]-1,cm=r/first[c]-1,weak=v=>v>0?FIATN[c]+'安':v<0?FIATN[c]+'高':'';return tdr(`1ドル ＝ ${r>=100?r.toFixed(1):r.toFixed(4)} ${esc(FIATN[c])}`,`前日比 ${pct(c1)}<br><small>1か月 ${pct(cm)} ${weak(cm)}</small>`)};
+  h+='<table>'+(k==='us'?row('EUR')+row('JPY'):last[cur]?row(cur):tdr('データなし',''))+`</table><p class="note">欧州中央銀行の参照レート（${esc(d.at(-1))}）</p>`}
+ else h+='<p class="note">取得中…</p>';
+ const g=stats0(k);h+=`<h4>暗号資産の取引（${cur}建て）</h4><table>`;
+ h+=tdr('直近60秒',`${usd(g.inn+g.out)}<br><small>買い ${usd(g.out)}・売り ${usd(g.inn)}・${g.n}件</small>`);
+ if(PD&&PD[k]){for(const [p,l] of [['1d','直近24時間'],['1w','直近1週間'],['1m','直近1か月']]){const x=PD[k][p];if(!x||!x.n)continue;const net=x.out-x.inn;h+=tdr(l,`${usd(x.inn+x.out)}<br><small class="${sgn(-net)}">${net>0?'買い越し':'売り越し'} ${usd(Math.abs(net))}</small>`)}
+  if(PD[k].ratio)h+=tdr('出来高の勢い',`過去30日平均の <b>${PD[k].ratio.toFixed(2)}倍</b>`)}
+ h+='</table>';
+ const s=CTYETF[k],bars=ED[s]||CE[s];h+=`<h4>株式（ETF ${esc(s)}）</h4>`;
+ if(!tdKey)h+='<p class="note">Twelve Data の無料APIキーを登録すると表示されます。<button type="button" class="linkbtn" id="popkey">登録する</button></p>';
+ else if(!bars||ceBusy[s])h+='<p class="note">取得中…</p>';
+ else if(bars.err)h+=`<p class="note">取得できませんでした（${esc(bars.err)}）</p>`;
+ else if(bars.length>1){const b=bars,L=b.at(-1),P=b.at(-2),F=b[Math.max(0,b.length-22)],mf=b.slice(-21).reduce((a,x)=>a+mfv(x),0);
+  h+='<table>'+tdr(`終値 $${L.c.toFixed(2)}`,`前日比 <span class="${sgn(L.c-P.c)}">${pct(L.c/P.c-1)}</span><br><small>1か月 ${pct(L.c/F.c-1)}</small>`)+tdr('1か月の資金の出入り（推定）',`<span class="${sgn(mf)}">${mf<0?'流出':'流入'} ${usd(Math.abs(mf))}</span>`)+`</table><p class="note">${esc(L.t)} 時点</p>`}
+ const C=MAC&&MAC.tic&&MAC.tic.countries,tk=k==='us'?'all':k;
+ if(C&&C[tk]){const M=C[tk].months,L=M.at(-1),q=M.slice(-3);
+  h+=`<h4>${k==='us'?'海外からの米国の証券の売買':'この国による米国の証券の売買'}（米財務省・${esc(ymLabel(L.m))}）</h4><table>`+TICA.map(([kk,nm])=>{const s3=q.reduce((a,x)=>a+x[kk],0);return tdr(esc(nm),`<span class="${sgn(L[kk])}">${L[kk]<0?'売り越し':'買い越し'} ${mUSD(Math.abs(L[kk]))}</span><br><small>3か月 ${mUSD(s3)}</small>`)}).join('')+'</table>'}
+ if(k==='jp'&&MAC&&MAC.mof){const w=MAC.mof.weeks.at(-1);h+=`<h4>証券の売買（財務省・${esc(wkLabel(w.s,w.e))}）</h4><table>`+MOFA.map(([kk,nm])=>tdr('日本の投資家 → 海外の'+esc(nm),`<span class="${sgn(w.o[kk][2])}">${w.o[kk][2]<0?'売り越し':'買い越し'} ${oku(Math.abs(w.o[kk][2]))}</span>`)).join('')+MOFA.map(([kk,nm])=>tdr('海外投資家 → 日本の'+esc(nm),`<span class="${sgn(w.i[kk][2])}">${w.i[kk][2]<0?'売り越し':'買い越し'} ${oku(Math.abs(w.i[kk][2]))}</span>`)).join('')+'</table>'}
+ h+=`<p style="margin:10px 0 0"><button type="button" class="linkbtn" id="popgo" data-r="${k==='jp'?'mof':'tic'}">資産の移り変わりで見る →</button></p>`;
+ el.innerHTML=h;el.hidden=false;
+}
+function stats0(k){const now=Date.now(),x={inn:0,out:0,n:0};for(const t of live){if(t.r!==k||now-t.at>WIN)continue;if(t.side==='buy')x.out+=t.usd;else x.inn+=t.usd;x.n++}return x}
+
 function setMode(m){
  mode=m;selected=null;parts=[];rings=[];spawnAcc=0;
- const tl=m==='24h';document.getElementById('timeline').hidden=!tl;document.getElementById('kpis').hidden=tl;document.querySelector('.under').classList.toggle('solo',tl);
+ const rot=m==='rot',tl=m==='24h';
+ document.querySelector('.mapbox').hidden=rot;document.querySelector('.under').hidden=rot;document.getElementById('rot').hidden=!rot;
+ if(rot){document.getElementById('timeline').hidden=true;if(playT){clearInterval(playT);playT=null;updPlay()}for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',String(b.dataset.m===m));renderPop();rotOpen();return}
+ if(RV.play){clearInterval(RV.play);RV.play=null;document.getElementById('rplay').textContent='再生'}document.getElementById('timeline').hidden=!tl;document.getElementById('kpis').hidden=tl;document.querySelector('.under').classList.toggle('solo',tl);
  if(!tl&&playT){clearInterval(playT);playT=null;updPlay()}
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',String(b.dataset.m===m));
  draw(true);kpis();detail();
@@ -599,7 +926,7 @@ for(const b of document.querySelectorAll('#p-news .chips button'))b.addEventList
 for(const b of document.querySelectorAll('.ptabs button'))b.addEventListener('click',()=>{for(const c of document.querySelectorAll('.ptabs button')){const on=c===b;c.setAttribute('aria-pressed',String(on));document.getElementById('p-'+c.dataset.p).hidden=!on}});
 document.getElementById('fs').addEventListener('click',()=>{try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
 document.addEventListener('fullscreenchange',()=>{document.getElementById('fs').textContent=document.fullscreenElement?'全画面を終了':'全画面'});
-chart.on('click',p=>{if(p.data&&p.data.info){selected=p.data.info;detail();heat()}});
+chart.on('click',p=>{if(p.data&&p.data.info){selected=p.data.info;detail();heat();openPop(p.data.info.k)}});
 for(const b of document.querySelectorAll('.achips button'))b.addEventListener('click',()=>{aPeriod=b.dataset.a;for(const c of document.querySelectorAll('.achips button'))c.setAttribute('aria-pressed',String(c===b));rows()});
 const updPlay=()=>{document.getElementById('play').textContent=playT?'停止':'再生'};
 document.getElementById('hour').addEventListener('input',e=>setHour(+e.target.value));
@@ -607,11 +934,25 @@ document.getElementById('play').addEventListener('click',()=>{if(playT){clearInt
 document.getElementById('heat').addEventListener('click',e=>{const t=e.target.closest('rect.c');if(!t)return;selected={kind:'node',k:t.dataset.k};setHour(+t.dataset.i)});
 document.getElementById('keyform').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('tdkey').value.trim();if(!v)return;tdKey=v;LS.set('gfm_td_key',v);document.getElementById('tdkey').value='';loadETF()});
 document.getElementById('keyreset').addEventListener('click',()=>{tdKey='';LS.del('gfm_td_key');LS.del('gfm_etf_cache');ED={};EH={};loadETF()});
+const toKey=()=>{document.getElementById('p-btn-asset').click();document.getElementById('keybox').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>document.getElementById('tdkey').focus(),400)};
+document.getElementById('pop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='popx')closePop();else if(b.id==='popkey')toKey();else if(b.id==='popgo'){RV.kind=b.dataset.r;setMode('rot')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popK)closePop()});
+document.getElementById('rkeybtn').addEventListener('click',toKey);
+document.getElementById('rk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RV.kind=b.dataset.r;rotOpen()});
+document.getElementById('rw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RV.win[RV.kind]=b.dataset.w;rotOpen()});
+document.getElementById('rslider').addEventListener('input',e=>rotSet(+e.target.value));
+document.getElementById('tr').addEventListener('click',e=>{const t=e.target.closest('rect.hit');if(t)rotSet(+t.dataset.i)});
+document.getElementById('rplay').addEventListener('click',()=>{const b=document.getElementById('rplay'),sl=document.getElementById('rslider');
+ if(RV.play){clearInterval(RV.play);RV.play=null;b.textContent='再生';return}
+ if(+sl.value>=+sl.max)rotSet(+sl.min);b.textContent='停止';
+ RV.play=setInterval(()=>{const v=+sl.value;if(v>=+sl.max){clearInterval(RV.play);RV.play=null;b.textContent='再生';return}rotSet(v+1)},900)});
 let tickN=0;
 const tick=()=>{
  document.getElementById('clock').textContent=hm(Date.now());
  aggregate();tickN++;
  if(mode==='live'&&tickN%2===0){draw(false);kpis();detail()}
+ if(popK&&mode!=='rot'&&tickN%3===0&&!document.getElementById('pop').matches(':hover'))renderPop();
+ if(mode==='rot'&&RV.kind==='crypto'&&tickN%60===0)loadRC(RV.win.crypto);
  if(tickN%5===0){
   const now=Date.now();for(const f of WSF)if(ST[f.id]&&ST[f.id].state==='ok'&&f.lastMsg&&now-f.lastMsg>180000)setSt(f.id,f.name,'wait','3分以上約定なし（接続は維持）');
   src();
@@ -619,6 +960,7 @@ const tick=()=>{
 };
 readColors();
 setMode('live');src();rows();
+{const hh=decodeURIComponent(location.hash.slice(1)).split('=');if(hh[0]==='rot'){if(RVK[hh[1]])RV.kind=hh[1];setMode('rot')}else if(hh[0]==='pop'&&R[hh[1]])setTimeout(()=>openPop(hh[1]),800)}
 setInterval(tick,1000);
 fxSize();requestAnimationFrame(frame);
 (async()=>{await loadFX();for(const f of WSF)connect(f);loadCandles('h');loadCandles('d');src()})();
@@ -626,9 +968,11 @@ setInterval(async()=>{await loadFX()},36e5);
 setInterval(()=>loadCandles('h'),5*6e4);
 setInterval(()=>loadCandles('d'),30*6e4);
 loadETF();
+loadMacro();loadFXS();setInterval(loadMacro,36e5);setInterval(loadFXS,6*36e5);
 setInterval(()=>{translate().then(src)},2500);
 run('masto');setTimeout(()=>run('hn'),400);setTimeout(()=>run('rss'),800);setTimeout(()=>run('gdelt'),1500);
 const ro=new ResizeObserver(()=>{chart.resize();draw(true);fxSize()});const ro2=new ResizeObserver(()=>heat());ro2.observe(document.getElementById('heat'));ro.observe(document.getElementById('map'));
+const ro3=new ResizeObserver(()=>rotRender());ro3.observe(document.getElementById('sankey'));ro3.observe(document.getElementById('trend'));
 const retheme=()=>{readColors();draw(true);heat()};
 new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
